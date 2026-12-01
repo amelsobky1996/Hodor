@@ -9,3 +9,6 @@
 ```bash
 npm i && npm run dev
 ```
+
+## النشر
+أي push على `main` بيتنشر تلقائيًا على https://ibnsina-attend.vercel.app
