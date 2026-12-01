@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase, EMAIL_DOMAIN, cairoToday } from './supabase'
 import { SleepIcon, DeskIcon, AlarmIcon, looksFor } from './icons'
 import Admin from './Admin'
+import Brand from './Brand'
 
 const HOME_LINES = [
   'بيشتغل من تحت البطانية', 'الكاميرا مقفولة لأسباب أمنية', 'البيجامة رسمية النهاردة',
@@ -34,7 +35,7 @@ export default function App() {
     return () => sub.subscription.unsubscribe()
   }, [])
 
-  if (session === undefined) return <div className="splash"><img src="/logo.png" alt="" /></div>
+  if (session === undefined) return <div className="splash"><Brand size="sm" /></div>
   return session ? <Main userId={session.user.id} /> : <Login />
 }
 
@@ -55,7 +56,7 @@ function Login() {
 
   return (
     <div className="login">
-      <img className="login-logo" src="/logo.png" alt="ibnsina attend" />
+      <Brand />
       <form className="card login-card" onSubmit={submit}>
         <label>اسم المستخدم
           <input dir="ltr" autoCapitalize="none" autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} required />
@@ -128,7 +129,7 @@ function Main({ userId }) {
   return (
     <div className="app">
       <header className="top">
-        <img src="/logo.png" alt="" className="top-logo" />
+        <img src="/favicon.svg" alt="" className="top-logo" />
         <div className="top-title">ibnsina <span>attend</span></div>
         <div className="top-actions">
           {me?.is_admin && <button className="btn ghost" onClick={() => setShowAdmin(true)}>الإدارة</button>}
