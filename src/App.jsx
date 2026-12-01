@@ -139,7 +139,7 @@ function Main({ userId }) {
     <div className={`app ${tabs.length > 1 ? 'has-tabs' : ''}`}>
       <header className="top">
         <div className="top-brand">
-          <img src="/favicon.svg" alt="" />
+          <img src="/logo.png" alt="" />
           <span>ibnsina <b>attend</b></span>
         </div>
         {tabs.length > 1 && (

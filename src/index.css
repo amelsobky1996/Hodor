@@ -75,7 +75,10 @@ input:focus { border-color: var(--purple); box-shadow: 0 0 0 4px rgba(167, 139, 
 
 /* brand */
 .brand { width: min(380px, 100%); text-align: center; }
-.brand.sm { width: 220px; }
+.brand.sm { width: 200px; }
+.brand-logo { width: 100%; height: auto; display: block; border-radius: 34px; box-shadow: 0 24px 60px -18px rgba(124, 92, 255, .65); }
+.brand.sm .brand-logo { border-radius: 26px; }
+.login .brand { width: min(320px, 78vw); }
 .brand-art { display: grid; grid-template-columns: 1fr 2px 1fr; align-items: end; gap: 6px; padding: 18px 16px 6px; border-radius: 28px; background: linear-gradient(160deg, rgba(110, 168, 255, .22), rgba(124, 92, 255, .14) 50%, rgba(255, 179, 92, .2)); border: 1px solid var(--line); }
 .brand-art svg { width: 100%; height: auto; }
 .brand-split { align-self: stretch; background: linear-gradient(var(--line), rgba(255, 255, 255, .35), var(--line)); }
