@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase, cairoToday } from './supabase'
 import { addDays, weekStart, fmt } from './dates'
 
-const ICON = { home: '🛏️', office: '💼' }
+const ICON = { home: '🛏️', office: '💼', leave: '🏖️' }
 
 export default function Report({ people }) {
   const today = cairoToday()
@@ -35,37 +35,37 @@ export default function Report({ people }) {
   const list = people.filter(p => !q || (p.full_name + p.username).toLowerCase().includes(q.toLowerCase()))
 
   const stats = useMemo(() => {
-    let home = 0, office = 0, none = 0
+    let home = 0, office = 0, leave = 0, none = 0
     for (const p of people) for (const d of pastDays) {
       const v = map[p.id]?.[d]
-      if (v === 'home') home++; else if (v === 'office') office++; else none++
+      if (v === 'home') home++; else if (v === 'office') office++; else if (v === 'leave') leave++; else none++
     }
-    return { home, office, none }
+    return { home, office, leave, none }
   }, [people, pastDays, map])
 
   const perPerson = p => {
-    let home = 0, office = 0, none = 0
+    let home = 0, office = 0, leave = 0, none = 0
     for (const d of days) {
       const v = map[p.id]?.[d]
-      if (v === 'home') home++; else if (v === 'office') office++; else if (d <= today) none++
+      if (v === 'home') home++; else if (v === 'office') office++; else if (v === 'leave') leave++; else if (d <= today) none++
     }
-    return { home, office, none }
+    return { home, office, leave, none }
   }
   const perDay = d => {
-    let home = 0, office = 0
-    for (const p of people) { const v = map[p.id]?.[d]; if (v === 'home') home++; else if (v === 'office') office++ }
-    return { home, office }
+    let home = 0, office = 0, leave = 0
+    for (const p of people) { const v = map[p.id]?.[d]; if (v === 'home') home++; else if (v === 'office') office++; else if (v === 'leave') leave++ }
+    return { home, office, leave }
   }
 
   function exportCsv() {
-    const head = ['الاسم', 'username', ...days.map(d => `${fmt(d, { weekday: 'long' })} ${d}`), 'بيت', 'مكتب', 'ماسجلش']
+    const head = ['الاسم', 'username', ...days.map(d => `${fmt(d, { weekday: 'long' })} ${d}`), 'بيت', 'مكتب', 'إجازة', 'ماسجلش']
     const lines = [head]
     for (const p of list) {
       const c = perPerson(p)
       lines.push([p.full_name, p.username, ...days.map(d => {
         const v = map[p.id]?.[d]
-        return v === 'home' ? 'بيت' : v === 'office' ? 'مكتب' : d <= today ? '-' : ''
-      }), c.home, c.office, c.none])
+        return v === 'home' ? 'بيت' : v === 'office' ? 'مكتب' : v === 'leave' ? 'إجازة' : d <= today ? '-' : ''
+      }), c.home, c.office, c.leave, c.none])
     }
     const csv = '﻿' + lines.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n')
     const a = document.createElement('a')
@@ -76,7 +76,7 @@ export default function Report({ people }) {
   }
 
   const isThisWeek = start === weekStart(today)
-  const total = stats.home + stats.office + stats.none || 1
+  const total = stats.home + stats.office + stats.leave + stats.none || 1
 
   return (
     <main className="page report">
@@ -100,6 +100,7 @@ export default function Report({ people }) {
       <div className="stats">
         <div className="stat home"><span>🛏️</span><b>{stats.home}</b><small>يوم من البيت</small><i style={{ width: `${(stats.home / total) * 100}%` }} /></div>
         <div className="stat office"><span>💼</span><b>{stats.office}</b><small>يوم من المكتب</small><i style={{ width: `${(stats.office / total) * 100}%` }} /></div>
+        <div className="stat leave"><span>🏖️</span><b>{stats.leave}</b><small>يوم إجازة</small><i style={{ width: `${(stats.leave / total) * 100}%` }} /></div>
         <div className="stat none"><span>⏰</span><b>{stats.none}</b><small>يوم ماسجلش</small><i style={{ width: `${(stats.none / total) * 100}%` }} /></div>
       </div>
 
@@ -122,7 +123,7 @@ export default function Report({ people }) {
                   <small>{fmt(d, { day: 'numeric', month: 'numeric' })}</small>
                 </th>
               ))}
-              <th>🛏️</th><th>💼</th>
+              <th>🛏️</th><th>💼</th><th>🏖️</th>
             </tr>
           </thead>
           <tbody>
@@ -141,6 +142,7 @@ export default function Report({ people }) {
                   })}
                   <td className="num home">{c.home}</td>
                   <td className="num office">{c.office}</td>
+                  <td className="num leave">{c.leave}</td>
                 </tr>
               )
             })}
@@ -148,14 +150,15 @@ export default function Report({ people }) {
           <tfoot>
             <tr>
               <td className="name-col">الإجمالي</td>
-              {days.map(d => { const t = perDay(d); return <td key={d}><span className="mini home">{t.home}</span><span className="mini office">{t.office}</span></td> })}
+              {days.map(d => { const t = perDay(d); return <td key={d}><span className="mini home">{t.home}</span><span className="mini office">{t.office}</span>{t.leave > 0 && <span className="mini leave">{t.leave}</span>}</td> })}
               <td className="num home">{stats.home}</td>
               <td className="num office">{stats.office}</td>
+              <td className="num leave">{stats.leave}</td>
             </tr>
           </tfoot>
         </table>
       </div>
-      <p className="muted small center">🛏️ بيت · 💼 مكتب · – ماسجلش</p>
+      <p className="muted small center">🛏️ بيت · 💼 مكتب · 🏖️ إجازة · – ماسجلش</p>
     </main>
   )
 }

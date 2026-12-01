@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase, EMAIL_DOMAIN, cairoToday } from './supabase'
-import { SleepIcon, DeskIcon, AlarmIcon, looksFor } from './icons'
+import { SleepIcon, DeskIcon, LeaveIcon, AlarmIcon, looksFor } from './icons'
 import Admin from './Admin'
 import Brand from './Brand'
 import Install from './Install'
@@ -14,6 +14,11 @@ const HOME_LINES = [
 const OFFICE_LINES = [
   'لابس البدلة كاملة النهاردة', 'وصل قبل الكهربا', 'قاعد على الكرسي الدوّار ومبسوط',
   'بيكتب كأن الكيبورد عمل له حاجة', 'جه بدري عشان التكييف', 'الاسبريسو التالت',
+]
+
+const LEAVE_LINES = [
+  'في إجازة… ماتكلموش 🤫', 'الموبايل على وضع الطيران', 'بيشرب عصير على البحر',
+  'خارج نطاق الخدمة مؤقتًا', 'الإيميلات هتترد بعد الإجازة', 'بيشحن بطاريته',
 ]
 
 function pickLine(lines, id, day) {
@@ -126,7 +131,7 @@ function Main({ userId }) {
     setStatuses(s => ({ ...s, [uid]: { ...(s[uid] || {}), user_id: uid, location } }))
     const { error } = await supabase.from('hodor_status').upsert({ user_id: uid, day, location }, { onConflict: 'user_id,day' })
     if (error) { flash('حصلت مشكلة، جرّب تاني'); load(); return }
-    flash(uid === userId ? (location === 'home' ? 'اتسجلت من السرير 🛏️' : 'اتسجلت من المكتب 💼') : 'اتعدل ✔')
+    flash(uid === userId ? { home: 'اتسجلت من السرير 🛏️', office: 'اتسجلت من المكتب 💼', leave: 'إجازة سعيدة 🏖️' }[location] : 'اتعدل ✔')
     setEditing(null)
   }
 
@@ -182,6 +187,7 @@ function Main({ userId }) {
             <div className="sheet-btns">
               <button className="pick home" onClick={() => setLocation(editing.id, 'home')}><SleepIcon {...looksFor(editing.id)} female={editing.gender === 'female'} /><span>من البيت</span></button>
               <button className="pick office" onClick={() => setLocation(editing.id, 'office')}><DeskIcon {...looksFor(editing.id)} female={editing.gender === 'female'} /><span>من المكتب</span></button>
+              <button className="pick leave" onClick={() => setLocation(editing.id, 'leave')}><LeaveIcon {...looksFor(editing.id)} female={editing.gender === 'female'} /><span>إجازة</span></button>
             </div>
             <button className="btn ghost dark block" onClick={() => setEditing(null)}>إلغاء</button>
           </div>
@@ -196,7 +202,7 @@ function Main({ userId }) {
 function Today({ me, userId, people, statuses, day, canEditOthers, onSet, onPick }) {
   const [filter, setFilter] = useState('all')
   const groups = useMemo(() => {
-    const g = { home: [], office: [], none: [] }
+    const g = { home: [], office: [], leave: [], none: [] }
     for (const p of people) g[statuses[p.id]?.location || 'none'].push(p)
     return g
   }, [people, statuses])
@@ -230,8 +236,14 @@ function Today({ me, userId, people, statuses, day, canEditOthers, onSet, onPick
           <span className="choice-label">شغال من المكتب</span>
           <span className="choice-sub">البدلة والكرسي الدوّار</span>
         </button>
+        <button className={`choice leave ${mine === 'leave' ? 'on' : ''}`} onClick={() => onSet(userId, 'leave')}>
+          <span className="radio" />
+          <LeaveIcon {...myLooks} female={female} className="choice-art" />
+          <span className="choice-label">إجازة</span>
+          <span className="choice-sub">ماحدش يكلمني 🏖️</span>
+        </button>
       </section>
-      <p className="muted small center">{mine ? 'غلطت؟ دوس على التاني وهيتعدل على طول.' : 'اختار واحد عشان التيم يعرف أنت فين 😉'}</p>
+      <p className="muted small center">{mine ? 'غلطت؟ دوس على اختيار تاني وهيتعدل على طول.' : 'اختار واحد عشان التيم يعرف أنت فين 😉'}</p>
 
       <section className="board">
         <div className="board-head">
@@ -242,6 +254,7 @@ function Today({ me, userId, people, statuses, day, canEditOthers, onSet, onPick
         <div className="bar" aria-hidden>
           <span className="seg home" style={{ width: `${(groups.home.length / total) * 100}%` }} />
           <span className="seg office" style={{ width: `${(groups.office.length / total) * 100}%` }} />
+          <span className="seg leave" style={{ width: `${(groups.leave.length / total) * 100}%` }} />
         </div>
 
         <div className="filters">
@@ -249,6 +262,7 @@ function Today({ me, userId, people, statuses, day, canEditOthers, onSet, onPick
             ['all', `الكل · ${people.length}`],
             ['home', `🛏️ البيت · ${groups.home.length}`],
             ['office', `💼 المكتب · ${groups.office.length}`],
+            ['leave', `🏖️ إجازة · ${groups.leave.length}`],
             ['none', `⏰ لسه · ${groups.none.length}`],
           ].map(([k, l]) => (
             <button key={k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{l}</button>
@@ -260,6 +274,9 @@ function Today({ me, userId, people, statuses, day, canEditOthers, onSet, onPick
         )}
         {(filter === 'all' || filter === 'office') && (
           <Zone kind="office" title="على المكتب" emoji="☀️" people={groups.office} day={day} statuses={statuses} canEdit={canEditOthers} onPick={onPick} nameOf={nameOf} />
+        )}
+        {(filter === 'all' || filter === 'leave') && (groups.leave.length > 0 || filter === 'leave') && (
+          <Zone kind="leave" title="في إجازة" emoji="🏖️" people={groups.leave} day={day} statuses={statuses} canEdit={canEditOthers} onPick={onPick} nameOf={nameOf} />
         )}
         {(filter === 'all' || filter === 'none') && groups.none.length > 0 && (
           <Zone kind="none" title="لسه ما سجّلوش… غالبًا نايمين بجد" emoji="⏰" people={groups.none} day={day} statuses={statuses} canEdit={canEditOthers} onPick={onPick} nameOf={nameOf} />
@@ -274,7 +291,7 @@ function Zone({ kind, title, emoji, people, day, statuses, canEdit, onPick, name
     <div className={`zone ${kind}`}>
       <div className="zone-head"><span className="zone-emoji">{emoji}</span>{title}<span className="count">{people.length}</span></div>
       {people.length === 0 ? (
-        <div className="zone-empty">{kind === 'home' ? 'محدش في السرير… لسه 😴' : 'المكتب فاضي، التكييف شغال لوحده 🥶'}</div>
+        <div className="zone-empty">{{ home: 'محدش في السرير… لسه 😴', office: 'المكتب فاضي، التكييف شغال لوحده 🥶', leave: 'محدش في إجازة، الكل شغال 💪' }[kind]}</div>
       ) : (
         <div className="grid">
           {people.map(p => {
@@ -287,11 +304,12 @@ function Zone({ kind, title, emoji, people, day, statuses, canEdit, onPick, name
                 <div className="mate-art-wrap">
                   {kind === 'home' && <SleepIcon {...looks} female={female} className="mate-art" />}
                   {kind === 'office' && <DeskIcon {...looks} female={female} className="mate-art" />}
+                  {kind === 'leave' && <LeaveIcon {...looks} female={female} className="mate-art" />}
                   {kind === 'none' && <AlarmIcon className="mate-art alarm" />}
                 </div>
                 <span className="mate-name">{p.full_name}</span>
                 <span className="mate-line">
-                  {kind === 'home' ? pickLine(HOME_LINES, p.id, day) : kind === 'office' ? pickLine(OFFICE_LINES, p.id, day) : 'المنبه بيرن…'}
+                  {kind === 'none' ? 'المنبه بيرن…' : pickLine({ home: HOME_LINES, office: OFFICE_LINES, leave: LEAVE_LINES }[kind], p.id, day)}
                 </span>
                 {byOther && <span className="mate-by">عدّله {firstName(byOther)}</span>}
               </button>

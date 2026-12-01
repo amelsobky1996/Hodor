@@ -130,6 +130,47 @@ export function DeskIcon({ skin = SKINS[0], hair = HAIRS[0], tie = TIES[0], fema
   )
 }
 
+/** On leave: beach chair, umbrella, sunglasses and a cold drink. */
+export function LeaveIcon({ skin = SKINS[0], hair = HAIRS[0], pj = PJ[0], female = false, className, title }) {
+  return (
+    <svg viewBox="0 0 200 150" className={className} role="img" aria-label={title || 'إجازة'}>
+      <ellipse cx="100" cy="140" rx="96" ry="10" fill="#f3d08a" stroke={INK} strokeWidth="3" />
+      {/* sun */}
+      <g className="spark">
+        <circle cx="28" cy="26" r="13" fill="#f9c650" stroke={INK} strokeWidth="3" />
+        <path d="M28 9 v-6 M11 26 h-6 M28 43 v6 M45 26 h6 M16 14 l-4 -4 M40 14 l4 -4 M16 38 l-4 4" stroke="#f9c650" strokeWidth="3" strokeLinecap="round" />
+      </g>
+      {/* umbrella */}
+      <path d="M152 136 L146 40" stroke={INK} strokeWidth="4" strokeLinecap="round" />
+      <path d="M100 52 Q146 -4 196 46 Q184 38 172 46 Q160 36 148 44 Q136 36 124 46 Q112 40 100 52 Z" fill="#ec6a7e" stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
+      <path d="M124 46 Q132 16 146 10 Q160 18 172 46" fill="none" stroke="#fff" strokeWidth="6" opacity=".85" />
+      {/* deck chair */}
+      <path d="M36 132 L62 74 M62 74 L74 80 M44 132 L110 132 M98 132 L118 104" stroke={INK} strokeWidth="4" strokeLinecap="round" />
+      <path d="M58 80 L74 86 L60 120 L118 120 L124 108 L66 108" fill="#5bbcec" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+      {/* body lying back */}
+      <path d="M70 102 Q84 92 112 100 L118 108 L72 112 Z" fill={pj} stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M114 104 L146 110 L150 118" fill="none" stroke={INK} strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M114 104 L146 110 L150 118" fill="none" stroke={skin} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+      <ellipse cx="154" cy="121" rx="7" ry="4" fill="#ec6a7e" stroke={INK} strokeWidth="2.5" />
+      {/* arm behind head */}
+      <path d="M86 96 Q70 70 60 78" fill="none" stroke={INK} strokeWidth="10" strokeLinecap="round" />
+      <path d="M86 96 Q70 70 60 78" fill="none" stroke={skin} strokeWidth="5" strokeLinecap="round" />
+      {/* head + sunglasses */}
+      <HairBack cx={72} cy={84} r={15} color={hair} female={female} />
+      <circle cx="72" cy="86" r="15" fill={skin} stroke={INK} strokeWidth="3.5" />
+      <Hair cx={72} cy={84} r={15} color={hair} />
+      <path d="M60 85 h26" stroke={INK} strokeWidth="2.5" />
+      <rect x="61" y="83" width="10" height="7" rx="3" fill={INK} />
+      <rect x="74" y="83" width="10" height="7" rx="3" fill={INK} />
+      <path d="M66 95 Q73 100 80 95" fill="none" stroke={INK} strokeWidth="2.5" strokeLinecap="round" />
+      {/* drink */}
+      <path d="M170 104 L188 104 L184 130 L174 130 Z" fill="#f9a65a" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M182 104 L190 86" stroke="#ec6a7e" strokeWidth="3" strokeLinecap="round" />
+      <circle cx="172" cy="104" r="5" fill="#b8e06a" stroke={INK} strokeWidth="2" />
+    </svg>
+  )
+}
+
 /** Alarm clock for people who haven't checked in yet. */
 export function AlarmIcon({ className }) {
   return (
