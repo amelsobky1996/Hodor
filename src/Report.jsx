@@ -1,12 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase, cairoToday } from './supabase'
-
-// Dates are handled as YYYY-MM-DD strings, with arithmetic in UTC so time zones never shift a day.
-const toDate = s => new Date(`${s}T00:00:00Z`)
-const toStr = d => d.toISOString().slice(0, 10)
-const addDays = (s, n) => { const d = toDate(s); d.setUTCDate(d.getUTCDate() + n); return toStr(d) }
-const weekStart = s => addDays(s, -toDate(s).getUTCDay()) // Sunday
-const fmt = (s, opts) => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'UTC', ...opts }).format(toDate(s))
+import { addDays, weekStart, fmt } from './dates'
 
 const ICON = { home: '🛏️', office: '💼' }
 

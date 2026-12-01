@@ -5,6 +5,7 @@ import Admin from './Admin'
 import Brand from './Brand'
 import Install from './Install'
 import Report from './Report'
+import MyWeek from './MyWeek'
 
 const HOME_LINES = [
   'بيشتغل من تحت البطانية', 'الكاميرا مقفولة لأسباب أمنية', 'البيجامة رسمية النهاردة',
@@ -131,7 +132,8 @@ function Main({ userId }) {
 
   const tabs = [
     { id: 'today', label: 'النهاردة', icon: '☀️' },
-    canReport && { id: 'report', label: 'التقرير', icon: '📊' },
+    { id: 'mine', label: 'أسبوعي', icon: '🗓️' },
+    canReport && { id: 'report', label: 'تقرير التيم', icon: '📊' },
     isAdmin && { id: 'admin', label: 'الإدارة', icon: '⚙️' },
   ].filter(Boolean)
 
@@ -156,6 +158,7 @@ function Main({ userId }) {
         <Today me={me} userId={userId} people={people} statuses={statuses} day={day}
           canEditOthers={canEditOthers} onSet={setLocation} onPick={setEditing} />
       )}
+      {tab === 'mine' && <MyWeek userId={userId} me={me} />}
       {tab === 'report' && canReport && <Report people={people} />}
       {tab === 'admin' && isAdmin && (
         <Admin me={me} people={people} editors={editors} viewers={viewers} onChanged={load} flash={flash} />

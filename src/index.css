@@ -254,7 +254,32 @@ table.week { width: 100%; border-collapse: separate; border-spacing: 0 4px; font
 .tag { background: rgba(167, 139, 250, .2); color: #d9ceff; font-size: 11px; padding: 2px 8px; border-radius: 999px; }
 .row-actions { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
 
-/* mobile */
+
+/* my week */
+.verdict { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 14px 16px; margin: 14px 0; font-weight: 600; }
+.verdict-nums { display: flex; gap: 6px; }
+.pill { padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--glass-2); }
+.pill.home { background: rgba(110, 168, 255, .22); } .pill.office { background: rgba(255, 179, 92, .22); } .pill.none { background: rgba(139, 134, 179, .25); }
+.days { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; transition: opacity .2s; }
+.days.loading { opacity: .5; }
+.day { display: grid; gap: 6px; justify-items: center; text-align: center; padding: 12px 10px 14px; border-radius: 22px; border: 1px solid var(--line); background: var(--glass); }
+.day.home { background: linear-gradient(180deg, rgba(79, 125, 255, .22), rgba(79, 125, 255, .05)); }
+.day.office { background: linear-gradient(180deg, rgba(255, 179, 92, .22), rgba(255, 179, 92, .05)); }
+.day.missing { border-style: dashed; }
+.day.future { opacity: .55; }
+.day.today { box-shadow: 0 0 0 2px var(--purple); }
+.day-head { display: grid; line-height: 1.3; position: relative; width: 100%; }
+.day-head small { color: var(--muted); font-size: 12px; }
+.today-dot { position: absolute; top: -2px; inset-inline-end: 0; font-size: 10px; padding: 1px 7px; border-radius: 999px; background: var(--purple); color: #fff; }
+.day-art { width: 100%; aspect-ratio: 4 / 3; display: grid; place-items: center; background: rgba(255, 255, 255, .92); border-radius: 16px; padding: 4px; }
+.day.home .day-art { background: linear-gradient(180deg, #e5edff, #f6f8ff); }
+.day.office .day-art { background: linear-gradient(180deg, #fff1df, #fffaf3); }
+.day-art svg { width: 100%; height: auto; }
+.day-art .alarm { width: 46%; animation: ring 2.4s ease-in-out infinite; }
+.future-mark { font-size: 34px; }
+.day-label { font-weight: 600; font-size: 14px; }
+.day-by { font-size: 11px; color: var(--muted); }
+
 @media (max-width: 720px) {
   .tabs.desktop { display: none; }
   .app.has-tabs { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
@@ -274,6 +299,7 @@ table.week { width: 100%; border-collapse: separate; border-spacing: 0 4px; font
   .report-head .btn { padding: 9px 14px; }
   .week td, .week th { padding-inline: 4px; }
   .cell { font-size: 16px; }
+  .days { grid-template-columns: repeat(2, 1fr); gap: 10px; }
 }
 @media (max-width: 380px) {
   .hero h1 { font-size: 23px; }
