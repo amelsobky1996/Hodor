@@ -1,6 +1,6 @@
 // ibnsina attend service worker: makes the app installable and opens offline to the last loaded shell.
-const CACHE = 'attend-v1'
-const SHELL = ['/', '/favicon.svg', '/apple-touch-icon.png', '/manifest.webmanifest']
+const CACHE = 'attend-v3'
+const SHELL = ['/', '/logo.png', '/apple-touch-icon.png', '/manifest.webmanifest']
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()))
