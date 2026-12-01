@@ -67,7 +67,7 @@ export function SleepIcon({ skin = SKINS[0], hair = HAIRS[0], pj = PJ[0], female
       </g>
       <circle cx="116" cy="66" r="6" fill={skin} stroke={INK} strokeWidth="3" />
       {/* Zzz */}
-      <g fill="#b794f6" stroke={INK} strokeWidth="1.2" fontFamily="'Baloo Bhaijaan 2', sans-serif" fontWeight="800">
+      <g className="zzz" fill="#b794f6" stroke={INK} strokeWidth="1.2" fontFamily="'Readex Pro', sans-serif" fontWeight="800">
         <text x="74" y="44" fontSize="16">z</text>
         <text x="86" y="32" fontSize="20">z</text>
         <text x="100" y="18" fontSize="24">Z</text>
@@ -99,14 +99,13 @@ export function DeskIcon({ skin = SKINS[0], hair = HAIRS[0], tie = TIES[0], fema
       <path d="M150 50 h20 M150 56 h28 M150 62 h14" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
       <rect x="161" y="74" width="10" height="12" fill="#2a2f45" stroke={INK} strokeWidth="3" />
       <rect x="120" y="80" width="30" height="6" rx="2" fill="#e8e8f0" stroke={INK} strokeWidth="2.5" />
-      {/* legs: bare legs, white socks, shoes */}
-      <path d="M70 110 L104 112 L104 136" fill="none" stroke={INK} strokeWidth="13" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M70 110 L104 112 L104 136" fill="none" stroke={skin} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-      <rect x="98" y="126" width="12" height="10" fill="#fff" stroke={INK} strokeWidth="2.5" />
+      {/* legs: suit trousers + shoes */}
+      <path d="M68 108 L104 111 L105 134" fill="none" stroke={INK} strokeWidth="17" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M68 108 L104 111 L105 134" fill="none" stroke="#2f3b6e" strokeWidth="10.5" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M96 136 h20 q4 0 4 5 h-24 z" fill={INK} />
-      {/* shorts with clouds */}
-      <path d="M50 92 L92 94 Q98 104 94 114 L60 114 Q48 106 50 92 Z" fill="#8fc6f2" stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
-      <g fill="#fff"><circle cx="66" cy="102" r="4" /><circle cx="71" cy="101" r="4.5" /><circle cx="84" cy="107" r="3.5" /><circle cx="88" cy="106" r="3" /></g>
+      {/* trousers seat */}
+      <path d="M50 92 L94 94 Q100 104 96 114 L60 114 Q48 106 50 92 Z" fill="#2f3b6e" stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
+      <path d="M84 104 L100 106" stroke="#46548f" strokeWidth="2" strokeLinecap="round" />
       {/* torso: suit jacket */}
       <path d="M52 62 Q64 56 80 58 Q94 60 98 72 L96 96 L50 96 Q46 78 52 62 Z" fill="#26325f" stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
       <path d="M66 60 L74 76 L82 60 Z" fill="#fff" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
@@ -124,7 +123,7 @@ export function DeskIcon({ skin = SKINS[0], hair = HAIRS[0], tie = TIES[0], fema
       <circle cx="68.5" cy="41" r="2" fill={INK} /><circle cx="82.5" cy="41" r="2" fill={INK} />
       <path d="M66 48 Q74 57 83 48 Z" fill="#c2334d" stroke={INK} strokeWidth="2.4" strokeLinejoin="round" />
       {/* sparkle */}
-      <g stroke="#f28c4b" strokeWidth="3" strokeLinecap="round">
+      <g className="spark" stroke="#f28c4b" strokeWidth="3" strokeLinecap="round">
         <path d="M112 22 l6 -6" /><path d="M118 30 h8" /><path d="M106 16 l0 -8" />
       </g>
     </svg>

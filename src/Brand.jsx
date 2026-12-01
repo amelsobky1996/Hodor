@@ -1,6 +1,5 @@
 import { SleepIcon, DeskIcon } from './icons'
 
-// The ibnsina attend logo, rebuilt in SVG/CSS: bed on one side, desk on the other.
 export default function Brand({ size = 'lg' }) {
   return (
     <div className={`brand ${size}`}>
