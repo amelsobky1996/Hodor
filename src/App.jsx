@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase, EMAIL_DOMAIN, cairoToday } from './supabase'
-import { SleepIcon, DeskIcon, LeaveIcon, AlarmIcon, looksFor } from './icons'
+import { SleepIcon, DeskIcon, LeaveIcon, AlarmIcon, looksFor, isTanta } from './icons'
 import Admin from './Admin'
 import Brand from './Brand'
 import Install from './Install'
@@ -185,7 +185,7 @@ function Main({ userId }) {
             <div className="sheet-grab" />
             <h4>{editing.full_name} شغال منين؟</h4>
             <div className="sheet-btns">
-              <button className="pick home" onClick={() => setLocation(editing.id, 'home')}><SleepIcon {...looksFor(editing.id)} female={editing.gender === 'female'} /><span>من البيت</span></button>
+              <button className="pick home" onClick={() => setLocation(editing.id, 'home')}><SleepIcon {...looksFor(editing.id)} female={editing.gender === 'female'} tanta={isTanta(editing)} /><span>{isTanta(editing) ? 'من طنطا' : 'من البيت'}</span></button>
               <button className="pick office" onClick={() => setLocation(editing.id, 'office')}><DeskIcon {...looksFor(editing.id)} female={editing.gender === 'female'} /><span>من المكتب</span></button>
               <button className="pick leave" onClick={() => setLocation(editing.id, 'leave')}><LeaveIcon {...looksFor(editing.id)} female={editing.gender === 'female'} /><span>إجازة</span></button>
             </div>
@@ -226,9 +226,9 @@ function Today({ me, userId, people, statuses, day, canEditOthers, onSet, onPick
       <section className="choices">
         <button className={`choice home ${mine === 'home' ? 'on' : ''}`} onClick={() => onSet(userId, 'home')}>
           <span className="radio" />
-          <SleepIcon {...myLooks} female={female} className="choice-art" />
-          <span className="choice-label">شغال من البيت</span>
-          <span className="choice-sub">السرير هو المكتب النهاردة</span>
+          <SleepIcon {...myLooks} female={female} tanta={isTanta(me)} className="choice-art" />
+          <span className="choice-label">{isTanta(me) ? 'شغال من طنطا' : 'شغال من البيت'}</span>
+          <span className="choice-sub">{isTanta(me) ? 'في حضرة السيد البدوي 🕌' : 'السرير هو المكتب النهاردة'}</span>
         </button>
         <button className={`choice office ${mine === 'office' ? 'on' : ''}`} onClick={() => onSet(userId, 'office')}>
           <span className="radio" />
@@ -302,14 +302,14 @@ function Zone({ kind, title, emoji, people, day, statuses, canEdit, onPick, name
             return (
               <button key={p.id} className={`mate ${canEdit ? 'editable' : ''}`} onClick={() => canEdit && onPick(p)} disabled={!canEdit}>
                 <div className="mate-art-wrap">
-                  {kind === 'home' && <SleepIcon {...looks} female={female} className="mate-art" />}
+                  {kind === 'home' && <SleepIcon {...looks} female={female} tanta={isTanta(p)} className="mate-art" />}
                   {kind === 'office' && <DeskIcon {...looks} female={female} className="mate-art" />}
                   {kind === 'leave' && <LeaveIcon {...looks} female={female} className="mate-art" />}
                   {kind === 'none' && <AlarmIcon className="mate-art alarm" />}
                 </div>
                 <span className="mate-name">{p.full_name}</span>
                 <span className="mate-line">
-                  {kind === 'none' ? 'المنبه بيرن…' : pickLine({ home: HOME_LINES, office: OFFICE_LINES, leave: LEAVE_LINES }[kind], p.id, day)}
+                  {kind === 'none' ? 'المنبه بيرن…' : kind === 'home' && isTanta(p) ? 'بيشتغل من طنطا 🕌' : pickLine({ home: HOME_LINES, office: OFFICE_LINES, leave: LEAVE_LINES }[kind], p.id, day)}
                 </span>
                 {byOther && <span className="mate-by">عدّله {firstName(byOther)}</span>}
               </button>
