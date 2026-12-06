@@ -7,36 +7,6 @@ const HAIRS = ['#7a4a2a', '#3b2416', '#a0622d', '#1d1d1d', '#5c3a21']
 const PJ = ['#7fb3ea', '#f59ab9', '#9bd8a9', '#c3a6f5', '#f7c46c']
 const TIES = ['#9b5de5', '#f15bb5', '#f28c4b', '#2ec4b6', '#e63946']
 
-// Team members who work from Tanta: their "home" card shows El-Sayed El-Badawi mosque behind the bed.
-export const isTanta = (p) => /elaraby|el araby|العربي/i.test(`${p?.full_name || ''} ${p?.username || ''}`)
-
-/** El-Sayed El-Badawi mosque, Tanta: big dome between two tall minarets. */
-function BadawiMosque() {
-  return (
-    <g>
-      {/* minarets */}
-      {[143, 193].map(x => (
-        <g key={x}>
-          <rect x={x - 4} y="14" width="8" height="52" fill="#f3e3c3" stroke={INK} strokeWidth="2.5" />
-          <rect x={x - 6} y="30" width="12" height="4" rx="1" fill="#e2c995" stroke={INK} strokeWidth="2" />
-          <rect x={x - 6} y="46" width="12" height="4" rx="1" fill="#e2c995" stroke={INK} strokeWidth="2" />
-          <path d={`M${x - 4} 14 L${x} 3 L${x + 4} 14 Z`} fill="#3e9b6a" stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
-        </g>
-      ))}
-      {/* body */}
-      <rect x="148" y="40" width="40" height="26" fill="#f3e3c3" stroke={INK} strokeWidth="2.5" />
-      {/* dome */}
-      <path d="M152 41 Q152 18 168 16 Q184 18 184 41 Z" fill="#3e9b6a" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
-      <path d="M168 16 L168 9" stroke={INK} strokeWidth="2" />
-      <path d="M171 6 a4 4 0 1 1 -2 7 a3 3 0 1 0 2 -7 Z" fill="#f7c46c" stroke={INK} strokeWidth="1.2" />
-      {/* arched windows */}
-      {[156, 168, 180].map(x => (
-        <path key={x} d={`M${x - 3} 60 L${x - 3} 51 Q${x} 46 ${x + 3} 51 L${x + 3} 60 Z`} fill="#6b4a2a" stroke={INK} strokeWidth="1.6" />
-      ))}
-    </g>
-  )
-}
-
 export function looksFor(seed = '') {
   let h = 0
   for (const c of String(seed)) h = (h * 31 + c.charCodeAt(0)) >>> 0
@@ -61,10 +31,9 @@ function Hair({ cx, cy, r, color }) {
 }
 
 /** Someone asleep in bed, tucked under the blanket, phone peeking out. */
-export function SleepIcon({ skin = SKINS[0], hair = HAIRS[0], pj = PJ[0], female = false, tanta = false, className, title }) {
+export function SleepIcon({ skin = SKINS[0], hair = HAIRS[0], pj = PJ[0], female = false, className, title }) {
   return (
-    <svg viewBox="0 0 200 150" className={className} role="img" aria-label={title || (tanta ? 'شغال من طنطا' : 'شغال من البيت')}>
-      {tanta && <BadawiMosque />}
+    <svg viewBox="0 0 200 150" className={className} role="img" aria-label={title || 'شغال من البيت'}>
       <ellipse cx="104" cy="142" rx="92" ry="6" fill="#000" opacity=".18" />
       {/* headboard */}
       <rect x="10" y="38" width="20" height="98" rx="8" fill="#c9874a" stroke={INK} strokeWidth="3.5" />
