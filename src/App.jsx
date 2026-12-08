@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase, EMAIL_DOMAIN, cairoToday } from './supabase'
-import { SleepIcon, DeskIcon, LeaveIcon, AlarmIcon, looksFor } from './icons'
+import { SleepIcon, DeskIcon, LeaveIcon, OutsideIcon, AlarmIcon, looksFor } from './icons'
 import Admin from './Admin'
 import Brand from './Brand'
 import Install from './Install'
@@ -20,6 +20,13 @@ const LEAVE_LINES = [
   'في إجازة… ماتكلموش 🤫', 'الموبايل على وضع الطيران', 'بيشرب عصير على البحر',
   'خارج نطاق الخدمة مؤقتًا', 'الإيميلات هتترد بعد الإجازة', 'بيشحن بطاريته',
 ]
+
+const OUTSIDE_LINES = [
+  'النت بيقطع والقلب بيقطع', 'بيدوّر على فيشة', 'الواي فاي مش معاه',
+  'بيشتغل والشنطة في إيده', 'ادعوله يوصل', 'الشحن 3% والأمل أقل',
+]
+
+export const OUTSIDE_PLACES = ['كافيه', 'عند عميل', 'في الطريق', 'في المطار', 'في القطر', 'سفر شغل']
 
 function pickLine(lines, id, day) {
   let h = 0
@@ -101,7 +108,7 @@ function Main({ userId }) {
   const load = useCallback(async () => {
     const [p, s, e, v] = await Promise.all([
       supabase.from('profiles').select('id,username,full_name,job_title,gender,is_admin,active').eq('active', true).order('full_name'),
-      supabase.from('hodor_status').select('user_id,location,updated_by,updated_at').eq('day', day),
+      supabase.from('hodor_status').select('user_id,location,note,updated_by,updated_at').eq('day', day),
       supabase.from('hodor_editors').select('user_id'),
       supabase.from('hodor_report_viewers').select('user_id'),
     ])
@@ -127,12 +134,26 @@ function Main({ userId }) {
   const canEditOthers = !!me && (isAdmin || editors.includes(me.id))
   const canReport = !!me && (isAdmin || viewers.includes(me.id))
 
-  async function setLocation(uid, location) {
-    setStatuses(s => ({ ...s, [uid]: { ...(s[uid] || {}), user_id: uid, location } }))
-    const { error } = await supabase.from('hodor_status').upsert({ user_id: uid, day, location }, { onConflict: 'user_id,day' })
+  // "outside" needs a place typed by hand, so it opens the prompt first.
+  const [asking, setAsking] = useState(null) // { uid, name, note }
+
+  function choose(uid, location) {
+    if (location === 'outside') {
+      const p = people.find(x => x.id === uid)
+      setEditing(null)
+      setAsking({ uid, name: uid === userId ? null : p?.full_name, note: statuses[uid]?.location === 'outside' ? statuses[uid]?.note || '' : '' })
+      return
+    }
+    setLocation(uid, location, null)
+  }
+
+  async function setLocation(uid, location, note) {
+    setStatuses(s => ({ ...s, [uid]: { ...(s[uid] || {}), user_id: uid, location, note } }))
+    const { error } = await supabase.from('hodor_status').upsert({ user_id: uid, day, location, note }, { onConflict: 'user_id,day' })
     if (error) { flash('حصلت مشكلة، جرّب تاني'); load(); return }
-    flash(uid === userId ? { home: 'اتسجلت من السرير 🛏️', office: 'اتسجلت من المكتب 💼', leave: 'إجازة سعيدة 🏖️' }[location] : 'اتعدل ✔')
+    flash(uid === userId ? { home: 'اتسجلت من السرير 🛏️', office: 'اتسجلت من المكتب 💼', leave: 'إجازة سعيدة 🏖️', outside: `ربنا معاك في ${note} 🧳` }[location] : 'اتعدل ✔')
     setEditing(null)
+    setAsking(null)
   }
 
   const tabs = [
@@ -161,7 +182,7 @@ function Main({ userId }) {
 
       {tab === 'today' && (
         <Today me={me} userId={userId} people={people} statuses={statuses} day={day}
-          canEditOthers={canEditOthers} onSet={setLocation} onPick={setEditing} />
+          canEditOthers={canEditOthers} onSet={choose} onPick={setEditing} />
       )}
       {tab === 'mine' && <MyWeek userId={userId} me={me} />}
       {tab === 'report' && canReport && <Report people={people} />}
@@ -185,13 +206,18 @@ function Main({ userId }) {
             <div className="sheet-grab" />
             <h4>{editing.full_name} شغال منين؟</h4>
             <div className="sheet-btns">
-              <button className="pick home" onClick={() => setLocation(editing.id, 'home')}><SleepIcon {...looksFor(editing.id)} female={editing.gender === 'female'} /><span>من البيت</span></button>
-              <button className="pick office" onClick={() => setLocation(editing.id, 'office')}><DeskIcon {...looksFor(editing.id)} female={editing.gender === 'female'} /><span>من المكتب</span></button>
-              <button className="pick leave" onClick={() => setLocation(editing.id, 'leave')}><LeaveIcon {...looksFor(editing.id)} female={editing.gender === 'female'} /><span>إجازة</span></button>
+              <button className="pick home" onClick={() => choose(editing.id, 'home')}><SleepIcon {...looksFor(editing.id)} female={editing.gender === 'female'} /><span>من البيت</span></button>
+              <button className="pick office" onClick={() => choose(editing.id, 'office')}><DeskIcon {...looksFor(editing.id)} female={editing.gender === 'female'} /><span>من المكتب</span></button>
+              <button className="pick leave" onClick={() => choose(editing.id, 'leave')}><LeaveIcon {...looksFor(editing.id)} female={editing.gender === 'female'} /><span>إجازة</span></button>
+              <button className="pick outside" onClick={() => choose(editing.id, 'outside')}><OutsideIcon {...looksFor(editing.id)} female={editing.gender === 'female'} /><span>من برة</span></button>
             </div>
             <button className="btn ghost dark block" onClick={() => setEditing(null)}>إلغاء</button>
           </div>
         </div>
+      )}
+
+      {asking && (
+        <OutsidePrompt asking={asking} onCancel={() => setAsking(null)} onSave={note => setLocation(asking.uid, 'outside', note)} />
       )}
 
       {toast && <div className="toast">{toast}</div>}
@@ -199,10 +225,30 @@ function Main({ userId }) {
   )
 }
 
+function OutsidePrompt({ asking, onCancel, onSave }) {
+  const [note, setNote] = useState(asking.note)
+  const clean = note.trim()
+  return (
+    <div className="sheet-back" onClick={onCancel}>
+      <form className="sheet outside-ask" onClick={e => e.stopPropagation()} onSubmit={e => { e.preventDefault(); if (clean) onSave(clean) }}>
+        <div className="sheet-grab" />
+        <OutsideIcon {...looksFor(asking.uid)} className="ask-art" />
+        <h4>{asking.name ? `${asking.name} شغال منين؟` : 'يا حبيبي… شغال منين؟'}</h4>
+        <input autoFocus maxLength={80} placeholder="اكتب المكان… مثلًا كافيه في المعادي" value={note} onChange={e => setNote(e.target.value)} />
+        <div className="ask-chips">
+          {OUTSIDE_PLACES.map(p => <button type="button" key={p} className={note === p ? 'on' : ''} onClick={() => setNote(p)}>{p}</button>)}
+        </div>
+        <button className="btn primary block" disabled={!clean}>تمام، ربنا معايا</button>
+        <button type="button" className="btn ghost dark block" onClick={onCancel}>إلغاء</button>
+      </form>
+    </div>
+  )
+}
+
 function Today({ me, userId, people, statuses, day, canEditOthers, onSet, onPick }) {
   const [filter, setFilter] = useState('all')
   const groups = useMemo(() => {
-    const g = { home: [], office: [], leave: [], none: [] }
+    const g = { home: [], office: [], leave: [], outside: [], none: [] }
     for (const p of people) g[statuses[p.id]?.location || 'none'].push(p)
     return g
   }, [people, statuses])
@@ -242,6 +288,12 @@ function Today({ me, userId, people, statuses, day, canEditOthers, onSet, onPick
           <span className="choice-label">إجازة</span>
           <span className="choice-sub">ماحدش يكلمني 🏖️</span>
         </button>
+        <button className={`choice outside ${mine === 'outside' ? 'on' : ''}`} onClick={() => onSet(userId, 'outside')}>
+          <span className="radio" />
+          <OutsideIcon {...myLooks} female={female} className="choice-art" />
+          <span className="choice-label">شغال من برة</span>
+          <span className="choice-sub">{mine === 'outside' && statuses[userId]?.note ? `📍 ${statuses[userId].note} · دوس للتعديل` : 'هتكتب أنت فين'}</span>
+        </button>
       </section>
       <p className="muted small center">{mine ? 'غلطت؟ دوس على اختيار تاني وهيتعدل على طول.' : 'اختار واحد عشان التيم يعرف أنت فين 😉'}</p>
 
@@ -255,6 +307,7 @@ function Today({ me, userId, people, statuses, day, canEditOthers, onSet, onPick
           <span className="seg home" style={{ width: `${(groups.home.length / total) * 100}%` }} />
           <span className="seg office" style={{ width: `${(groups.office.length / total) * 100}%` }} />
           <span className="seg leave" style={{ width: `${(groups.leave.length / total) * 100}%` }} />
+          <span className="seg outside" style={{ width: `${(groups.outside.length / total) * 100}%` }} />
         </div>
 
         <div className="filters">
@@ -263,6 +316,7 @@ function Today({ me, userId, people, statuses, day, canEditOthers, onSet, onPick
             ['home', `🛏️ البيت · ${groups.home.length}`],
             ['office', `💼 المكتب · ${groups.office.length}`],
             ['leave', `🏖️ إجازة · ${groups.leave.length}`],
+            ['outside', `🧳 برة · ${groups.outside.length}`],
             ['none', `⏰ لسه · ${groups.none.length}`],
           ].map(([k, l]) => (
             <button key={k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{l}</button>
@@ -278,6 +332,9 @@ function Today({ me, userId, people, statuses, day, canEditOthers, onSet, onPick
         {(filter === 'all' || filter === 'leave') && (groups.leave.length > 0 || filter === 'leave') && (
           <Zone kind="leave" title="في إجازة" emoji="🏖️" people={groups.leave} day={day} statuses={statuses} canEdit={canEditOthers} onPick={onPick} nameOf={nameOf} />
         )}
+        {(filter === 'all' || filter === 'outside') && (groups.outside.length > 0 || filter === 'outside') && (
+          <Zone kind="outside" title="من برة… ربنا معاهم" emoji="🧳" people={groups.outside} day={day} statuses={statuses} canEdit={canEditOthers} onPick={onPick} nameOf={nameOf} />
+        )}
         {(filter === 'all' || filter === 'none') && groups.none.length > 0 && (
           <Zone kind="none" title="لسه ما سجّلوش… غالبًا نايمين بجد" emoji="⏰" people={groups.none} day={day} statuses={statuses} canEdit={canEditOthers} onPick={onPick} nameOf={nameOf} />
         )}
@@ -291,7 +348,7 @@ function Zone({ kind, title, emoji, people, day, statuses, canEdit, onPick, name
     <div className={`zone ${kind}`}>
       <div className="zone-head"><span className="zone-emoji">{emoji}</span>{title}<span className="count">{people.length}</span></div>
       {people.length === 0 ? (
-        <div className="zone-empty">{{ home: 'محدش في السرير… لسه 😴', office: 'المكتب فاضي، التكييف شغال لوحده 🥶', leave: 'محدش في إجازة، الكل شغال 💪' }[kind]}</div>
+        <div className="zone-empty">{{ home: 'محدش في السرير… لسه 😴', office: 'المكتب فاضي، التكييف شغال لوحده 🥶', leave: 'محدش في إجازة، الكل شغال 💪', outside: 'محدش برة، الحمد لله 🙏' }[kind]}</div>
       ) : (
         <div className="grid">
           {people.map(p => {
@@ -305,11 +362,13 @@ function Zone({ kind, title, emoji, people, day, statuses, canEdit, onPick, name
                   {kind === 'home' && <SleepIcon {...looks} female={female} className="mate-art" />}
                   {kind === 'office' && <DeskIcon {...looks} female={female} className="mate-art" />}
                   {kind === 'leave' && <LeaveIcon {...looks} female={female} className="mate-art" />}
+                  {kind === 'outside' && <OutsideIcon {...looks} female={female} className="mate-art" />}
                   {kind === 'none' && <AlarmIcon className="mate-art alarm" />}
                 </div>
                 <span className="mate-name">{p.full_name}</span>
+                {kind === 'outside' && st?.note && <span className="mate-place">📍 {st.note}</span>}
                 <span className="mate-line">
-                  {kind === 'none' ? 'المنبه بيرن…' : pickLine({ home: HOME_LINES, office: OFFICE_LINES, leave: LEAVE_LINES }[kind], p.id, day)}
+                  {kind === 'none' ? 'المنبه بيرن…' : pickLine({ home: HOME_LINES, office: OFFICE_LINES, leave: LEAVE_LINES, outside: OUTSIDE_LINES }[kind], p.id, day)}
                 </span>
                 {byOther && <span className="mate-by">عدّله {firstName(byOther)}</span>}
               </button>

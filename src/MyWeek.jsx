@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase, cairoToday } from './supabase'
 import { addDays, weekStart, fmt } from './dates'
-import { SleepIcon, DeskIcon, LeaveIcon, AlarmIcon, looksFor } from './icons'
+import { SleepIcon, DeskIcon, LeaveIcon, OutsideIcon, AlarmIcon, looksFor } from './icons'
 
-function verdict(home, office, leave, none) {
+function verdict(home, office, leave, outside, none) {
+  if (outside >= 3) return 'أسبوع الشنطة 🧳 ربنا يقويك'
   if (leave >= 3) return 'أسبوع البحر 🏖️ إجازة سعيدة!'
   if (home + office === 0 && leave) return 'إجازة 🏖️ ارتاح كويس'
   if (home + office === 0) return none ? 'أسبوع المنبه ⏰ ماسجلتش ولا يوم!' : 'الأسبوع لسه بيبدأ ☕'
@@ -25,7 +26,7 @@ export default function MyWeek({ userId, me }) {
   useEffect(() => {
     let alive = true
     setLoading(true)
-    supabase.from('hodor_status').select('day,location,updated_by').eq('user_id', userId).gte('day', start).lte('day', end)
+    supabase.from('hodor_status').select('day,location,note,updated_by').eq('user_id', userId).gte('day', start).lte('day', end)
       .then(({ data }) => { if (alive) { setRows(data || []); setLoading(false) } })
     return () => { alive = false }
   }, [userId, start, end])
@@ -34,10 +35,10 @@ export default function MyWeek({ userId, me }) {
   // Friday/Saturday only show up when the employee actually logged them.
   const shown = [...days, ...[addDays(start, 5), addDays(start, 6)].filter(d => byDay[d])]
 
-  let home = 0, office = 0, leave = 0, none = 0
+  let home = 0, office = 0, leave = 0, outside = 0, none = 0
   for (const d of shown) {
     const v = byDay[d]?.location
-    if (v === 'home') home++; else if (v === 'office') office++; else if (v === 'leave') leave++; else if (d <= today) none++
+    if (v === 'home') home++; else if (v === 'office') office++; else if (v === 'leave') leave++; else if (v === 'outside') outside++; else if (d <= today) none++
   }
 
   const isThisWeek = start === weekStart(today)
@@ -63,11 +64,12 @@ export default function MyWeek({ userId, me }) {
       </div>
 
       <div className="verdict glass">
-        <span>{verdict(home, office, leave, none)}</span>
+        <span>{verdict(home, office, leave, outside, none)}</span>
         <div className="verdict-nums">
           <span className="pill home">🛏️ {home}</span>
           <span className="pill office">💼 {office}</span>
           {leave > 0 && <span className="pill leave">🏖️ {leave}</span>}
+          {outside > 0 && <span className="pill outside">🧳 {outside}</span>}
           {none > 0 && <span className="pill none">⏰ {none}</span>}
         </div>
       </div>
@@ -88,11 +90,12 @@ export default function MyWeek({ userId, me }) {
                 {v === 'home' && <SleepIcon {...looks} female={female} />}
                 {v === 'office' && <DeskIcon {...looks} female={female} />}
                 {v === 'leave' && <LeaveIcon {...looks} female={female} />}
+                {v === 'outside' && <OutsideIcon {...looks} female={female} />}
                 {!v && !future && <AlarmIcon className="alarm" />}
                 {!v && future && <span className="future-mark">🔮</span>}
               </div>
               <span className="day-label">
-                {v === 'home' ? 'من البيت' : v === 'office' ? 'من المكتب' : v === 'leave' ? 'إجازة 🏖️' : future ? 'لسه ماجاش' : 'ماسجلتش'}
+                {v === 'home' ? 'من البيت' : v === 'office' ? 'من المكتب' : v === 'leave' ? 'إجازة 🏖️' : v === 'outside' ? `من برة · ${byDay[d]?.note || ''}` : future ? 'لسه ماجاش' : 'ماسجلتش'}
               </span>
               {byOther && <small className="day-by">اتعدل من حد تاني</small>}
             </div>

@@ -171,6 +171,60 @@ export function LeaveIcon({ skin = SKINS[0], hair = HAIRS[0], pj = PJ[0], female
   )
 }
 
+/** Working from outside: on a bench with a suitcase, laptop on knees, rain cloud, no signal. Pure despair. */
+export function OutsideIcon({ skin = SKINS[0], hair = HAIRS[0], pj = PJ[0], female = false, className, title }) {
+  return (
+    <svg viewBox="0 0 200 150" className={className} role="img" aria-label={title || 'شغال من برة'}>
+      <ellipse cx="100" cy="142" rx="92" ry="6" fill="#000" opacity=".18" />
+      {/* rain cloud over the head */}
+      <g className="rain">
+        <path d="M58 30 Q56 14 72 14 Q78 2 94 8 Q108 2 112 16 Q126 16 124 30 Z" fill="#8fa3b8" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+        <path d="M70 38 l-3 8 M86 38 l-3 8 M102 38 l-3 8 M114 38 l-3 8" stroke="#5bbcec" strokeWidth="3" strokeLinecap="round" />
+      </g>
+      {/* no signal */}
+      <g transform="translate(150 18)">
+        <rect x="0" y="16" width="5" height="6" rx="1" fill={INK} />
+        <rect x="8" y="11" width="5" height="11" rx="1" fill="none" stroke={INK} strokeWidth="2" />
+        <rect x="16" y="5" width="5" height="17" rx="1" fill="none" stroke={INK} strokeWidth="2" />
+        <path d="M24 0 L40 16 M40 0 L24 16" stroke="#ec6a7e" strokeWidth="3.5" strokeLinecap="round" />
+      </g>
+      {/* bench */}
+      <rect x="22" y="102" width="150" height="10" rx="4" fill="#c9874a" stroke={INK} strokeWidth="3.5" />
+      <rect x="22" y="82" width="150" height="9" rx="4" fill="#c9874a" stroke={INK} strokeWidth="3" />
+      <path d="M34 112 v26 M160 112 v26" stroke={INK} strokeWidth="5" strokeLinecap="round" />
+      {/* travel suitcase */}
+      <rect x="150" y="108" width="32" height="30" rx="5" fill="#ee8a5a" stroke={INK} strokeWidth="3" />
+      <path d="M160 108 v-7 h12 v7" fill="none" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M150 118 h32" stroke={INK} strokeWidth="2" />
+      <circle cx="160" cy="128" r="4" fill="#f9c650" stroke={INK} strokeWidth="1.5" />
+      <rect x="168" y="124" width="9" height="7" rx="1.5" fill="#5bbcec" stroke={INK} strokeWidth="1.5" />
+      {/* legs */}
+      <path d="M82 106 L104 108 L104 134" fill="none" stroke={INK} strokeWidth="15" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M82 106 L104 108 L104 134" fill="none" stroke="#3f5f86" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M95 136 h18 q4 0 4 5 h-22 z" fill={INK} />
+      {/* body hunched */}
+      <path d="M66 70 Q80 60 94 66 Q102 74 100 104 L66 104 Q60 88 66 70 Z" fill={pj} stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
+      {/* laptop on knees */}
+      <path d="M96 98 L132 98 L126 106 L92 106 Z" fill="#cfd8e3" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M100 98 L110 72 L138 72 L130 98 Z" fill="#2a2f45" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M108 92 L114 78 L132 78 L127 92 Z" fill="#8fd3ff" />
+      <path d="M90 82 Q100 92 104 98" fill="none" stroke={INK} strokeWidth="9" strokeLinecap="round" />
+      <path d="M90 82 Q100 92 104 98" fill="none" stroke={skin} strokeWidth="4.5" strokeLinecap="round" />
+      {/* head, drooping */}
+      <HairBack cx={80} cy={52} r={16} color={hair} female={female} />
+      <circle cx="80" cy="54" r="16" fill={skin} stroke={INK} strokeWidth="3.5" />
+      <Hair cx={80} cy={52} r={16} color={hair} />
+      {/* worried brows, tired eyes, wobbly frown */}
+      <path d="M68 47 L76 50 M92 47 L84 50" stroke={INK} strokeWidth="2.5" strokeLinecap="round" />
+      <path d="M69 55 q4 -3 7 0 M84 55 q4 -3 7 0" fill="none" stroke={INK} strokeWidth="2.5" strokeLinecap="round" />
+      <path d="M71 59 q3 2 6 0 M85 59 q3 2 6 0" fill="none" stroke="#7c6aa8" strokeWidth="1.5" opacity=".7" />
+      <path d="M73 66 q3 -3 7 0 q3 -3 7 0" fill="none" stroke={INK} strokeWidth="2.5" strokeLinecap="round" />
+      {/* sweat drop */}
+      <path d="M97 44 q4 6 0 9 q-4 -3 0 -9 Z" fill="#5bbcec" stroke={INK} strokeWidth="1.5" />
+    </svg>
+  )
+}
+
 /** Alarm clock for people who haven't checked in yet. */
 export function AlarmIcon({ className }) {
   return (
