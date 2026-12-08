@@ -26,8 +26,6 @@ const OUTSIDE_LINES = [
   'بيشتغل والشنطة في إيده', 'ادعوله يوصل', 'الشحن 3% والأمل أقل',
 ]
 
-export const OUTSIDE_PLACES = ['كافيه', 'عند عميل', 'في الطريق', 'في المطار', 'في القطر', 'سفر شغل']
-
 function pickLine(lines, id, day) {
   let h = 0
   for (const c of id + day) h = (h * 33 + c.charCodeAt(0)) >>> 0
@@ -235,9 +233,6 @@ function OutsidePrompt({ asking, onCancel, onSave }) {
         <OutsideIcon {...looksFor(asking.uid)} className="ask-art" />
         <h4>{asking.name ? `${asking.name} شغال منين؟` : 'يا حبيبي… شغال منين؟'}</h4>
         <input autoFocus maxLength={80} placeholder="اكتب المكان… مثلًا كافيه في المعادي" value={note} onChange={e => setNote(e.target.value)} />
-        <div className="ask-chips">
-          {OUTSIDE_PLACES.map(p => <button type="button" key={p} className={note === p ? 'on' : ''} onClick={() => setNote(p)}>{p}</button>)}
-        </div>
         <button className="btn primary block" disabled={!clean}>تمام، ربنا معايا</button>
         <button type="button" className="btn ghost dark block" onClick={onCancel}>إلغاء</button>
       </form>

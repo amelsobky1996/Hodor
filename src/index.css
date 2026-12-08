@@ -350,6 +350,3 @@ table.week { width: 100%; border-collapse: separate; border-spacing: 0 4px; font
 .outside-ask { gap: 12px; }
 .ask-art { width: 170px; height: auto; margin: 0 auto; display: block; }
 .outside-ask input { background: #f3f6fa !important; color: var(--ink) !important; border-color: #dfe6ee !important; }
-.ask-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-.ask-chips button { border: 1px solid #dfe6ee; background: #fff; color: #36506b; padding: 6px 12px; border-radius: 999px; font-size: 13px; }
-.ask-chips button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
