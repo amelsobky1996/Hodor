@@ -232,7 +232,7 @@ function OutsidePrompt({ asking, onCancel, onSave }) {
         <div className="sheet-grab" />
         <OutsideIcon {...looksFor(asking.uid)} className="ask-art" />
         <h4>{asking.name ? `${asking.name} شغال منين؟` : 'يا حبيبي… شغال منين؟'}</h4>
-        <input autoFocus maxLength={80} placeholder="اكتب المكان… مثلًا كافيه في المعادي" value={note} onChange={e => setNote(e.target.value)} />
+        <input autoFocus maxLength={80} placeholder="اكتب المكان اللي شغال منه" value={note} onChange={e => setNote(e.target.value)} />
         <button className="btn primary block" disabled={!clean}>تمام، ربنا معايا</button>
         <button type="button" className="btn ghost dark block" onClick={onCancel}>إلغاء</button>
       </form>
