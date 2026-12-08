@@ -350,3 +350,8 @@ table.week { width: 100%; border-collapse: separate; border-spacing: 0 4px; font
 .outside-ask { gap: 12px; }
 .ask-art { width: 170px; height: auto; margin: 0 auto; display: block; }
 .outside-ask input { background: #f3f6fa !important; color: var(--ink) !important; border-color: #dfe6ee !important; }
+.mood-list { display: grid; gap: 8px; }
+.mood-list button { border: 1px solid #dfe6ee; background: #f6f9fc; color: var(--ink); padding: 12px 14px; border-radius: 16px; font-size: 15px; font-weight: 500; text-align: start; transition: transform .12s, background .2s; }
+.mood-list button:active { transform: scale(.98); }
+.mood-list button.on { background: linear-gradient(135deg, #dceaf7, #c9ddf2); border-color: #6fa3d6; font-weight: 600; }
+.home-ask { max-height: 90dvh; overflow: auto; }

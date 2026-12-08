@@ -7,9 +7,10 @@ import Install from './Install'
 import Report from './Report'
 import MyWeek from './MyWeek'
 
+// The employee picks one of these when working from home; it shows under their name.
 const HOME_LINES = [
-  'بيشتغل من تحت البطانية', 'الكاميرا مقفولة لأسباب أمنية', 'البيجامة رسمية النهاردة',
-  'الشاي جنبه والسرير تحته', 'في اجتماع… مع المخدة', 'الشبشب الأرنب في الخدمة',
+  'الشاي جنبه والسرير تحته', 'بيفلي عِرَس', 'بيشتغل من تحت البطانية', 'البيجامة رسمية النهاردة',
+  'في اجتماع… مع المخدة', 'الكاميرا مقفولة لأسباب أمنية', 'الشبشب الأرنب في الخدمة',
 ]
 const OFFICE_LINES = [
   'لابس البدلة كاملة النهاردة', 'وصل قبل الكهربا', 'قاعد على الكرسي الدوّار ومبسوط',
@@ -133,13 +134,13 @@ function Main({ userId }) {
   const canReport = !!me && (isAdmin || viewers.includes(me.id))
 
   // "outside" needs a place typed by hand, so it opens the prompt first.
-  const [asking, setAsking] = useState(null) // { uid, name, note }
+  const [asking, setAsking] = useState(null) // { kind, uid, name, note }
 
   function choose(uid, location) {
-    if (location === 'outside') {
+    if (location === 'outside' || location === 'home') {
       const p = people.find(x => x.id === uid)
       setEditing(null)
-      setAsking({ uid, name: uid === userId ? null : p?.full_name, note: statuses[uid]?.location === 'outside' ? statuses[uid]?.note || '' : '' })
+      setAsking({ kind: location, uid, name: uid === userId ? null : p?.full_name, note: statuses[uid]?.location === location ? statuses[uid]?.note || '' : '' })
       return
     }
     setLocation(uid, location, null)
@@ -149,7 +150,7 @@ function Main({ userId }) {
     setStatuses(s => ({ ...s, [uid]: { ...(s[uid] || {}), user_id: uid, location, note } }))
     const { error } = await supabase.from('hodor_status').upsert({ user_id: uid, day, location, note }, { onConflict: 'user_id,day' })
     if (error) { flash('حصلت مشكلة، جرّب تاني'); load(); return }
-    flash(uid === userId ? { home: 'اتسجلت من السرير 🛏️', office: 'اتسجلت من المكتب 💼', leave: 'إجازة سعيدة 🏖️', outside: `ربنا معاك في ${note} 🧳` }[location] : 'اتعدل ✔')
+    flash(uid === userId ? { home: `اتسجلت من السرير 🛏️ ${note}`, office: 'اتسجلت من المكتب 💼', leave: 'إجازة سعيدة 🏖️', outside: `ربنا معاك في ${note} 🧳` }[location] : 'اتعدل ✔')
     setEditing(null)
     setAsking(null)
   }
@@ -214,11 +215,32 @@ function Main({ userId }) {
         </div>
       )}
 
-      {asking && (
+      {asking?.kind === 'outside' && (
         <OutsidePrompt asking={asking} onCancel={() => setAsking(null)} onSave={note => setLocation(asking.uid, 'outside', note)} />
+      )}
+      {asking?.kind === 'home' && (
+        <HomePrompt asking={asking} onCancel={() => setAsking(null)} onSave={note => setLocation(asking.uid, 'home', note)} />
       )}
 
       {toast && <div className="toast">{toast}</div>}
+    </div>
+  )
+}
+
+function HomePrompt({ asking, onCancel, onSave }) {
+  return (
+    <div className="sheet-back" onClick={onCancel}>
+      <div className="sheet home-ask" onClick={e => e.stopPropagation()}>
+        <div className="sheet-grab" />
+        <SleepIcon {...looksFor(asking.uid)} className="ask-art" />
+        <h4>{asking.name ? `${asking.name} بيعمل إيه في البيت؟` : 'وبتعمل إيه في البيت النهاردة؟'}</h4>
+        <div className="mood-list">
+          {HOME_LINES.map(line => (
+            <button key={line} className={asking.note === line ? 'on' : ''} onClick={() => onSave(line)}>{line}</button>
+          ))}
+        </div>
+        <button className="btn ghost dark block" onClick={onCancel}>إلغاء</button>
+      </div>
     </div>
   )
 }
@@ -269,7 +291,7 @@ function Today({ me, userId, people, statuses, day, canEditOthers, onSet, onPick
           <span className="radio" />
           <SleepIcon {...myLooks} female={female} className="choice-art" />
           <span className="choice-label">شغال من البيت</span>
-          <span className="choice-sub">السرير هو المكتب النهاردة</span>
+          <span className="choice-sub">{mine === 'home' && statuses[userId]?.note ? `${statuses[userId].note} · دوس للتغيير` : 'هتختار حالتك'}</span>
         </button>
         <button className={`choice office ${mine === 'office' ? 'on' : ''}`} onClick={() => onSet(userId, 'office')}>
           <span className="radio" />
@@ -363,7 +385,7 @@ function Zone({ kind, title, emoji, people, day, statuses, canEdit, onPick, name
                 <span className="mate-name">{p.full_name}</span>
                 {kind === 'outside' && st?.note && <span className="mate-place">📍 {st.note}</span>}
                 <span className="mate-line">
-                  {kind === 'none' ? 'المنبه بيرن…' : pickLine({ home: HOME_LINES, office: OFFICE_LINES, leave: LEAVE_LINES, outside: OUTSIDE_LINES }[kind], p.id, day)}
+                  {kind === 'none' ? 'المنبه بيرن…' : kind === 'home' && st?.note ? st.note : pickLine({ home: HOME_LINES, office: OFFICE_LINES, leave: LEAVE_LINES, outside: OUTSIDE_LINES }[kind], p.id, day)}
                 </span>
                 {byOther && <span className="mate-by">عدّله {firstName(byOther)}</span>}
               </button>
