@@ -95,7 +95,7 @@ export default function MyWeek({ userId, me }) {
                 {!v && future && <span className="future-mark">🔮</span>}
               </div>
               <span className="day-label">
-                {v === 'home' ? (byDay[d]?.note ? `من البيت · ${byDay[d].note}` : 'من البيت') : v === 'office' ? 'من المكتب' : v === 'leave' ? 'إجازة 🏖️' : v === 'outside' ? `من برة · ${byDay[d]?.note || ''}` : future ? 'لسه ماجاش' : 'ماسجلتش'}
+                {v ? `${{ home: 'من البيت', office: 'من المكتب', leave: 'إجازة 🏖️', outside: 'من برة' }[v]}${byDay[d]?.note ? ` · ${byDay[d].note}` : ''}` : future ? 'لسه ماجاش' : 'ماسجلتش'}
               </span>
               {byOther && <small className="day-by">اتعدل من حد تاني</small>}
             </div>
