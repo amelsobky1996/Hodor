@@ -22,8 +22,8 @@ const todayLabel = () =>
 
 const firstName = (n = '') => n.trim().split(/\s+/)[0] || n
 
-// Character props for a person: stable colors + their real photo when they have one.
-export const lookOf = p => ({ ...looksFor(p?.id), female: p?.gender === 'female', avatar: p?.avatar_url || undefined })
+// Character props for a person: stable colors per person (drawn face, no photos).
+export const lookOf = p => ({ ...looksFor(p?.id), female: p?.gender === 'female' })
 
 // What shows under someone's name: their picked line, or a stable fallback.
 function lineFor(st, id, day) {
@@ -98,7 +98,7 @@ function Main({ userId }) {
 
   const load = useCallback(async () => {
     const [p, s, r, e, v] = await Promise.all([
-      supabase.from('profiles').select('id,username,full_name,job_title,gender,avatar_url,is_admin,active').eq('active', true).order('full_name'),
+      supabase.from('profiles').select('id,username,full_name,job_title,gender,is_admin,active').eq('active', true).order('full_name'),
       supabase.from('hodor_status').select('user_id,location,note,updated_by,updated_at').eq('day', day),
       supabase.from('hodor_reactions').select('target_id,user_id,emoji').eq('day', day),
       supabase.from('hodor_editors').select('user_id'),
@@ -183,7 +183,7 @@ function Main({ userId }) {
           ))}
         </nav>
         <div className="me-chip">
-          {me?.avatar_url ? <img className="avatar sm" src={me.avatar_url} alt="" /> : <span className="avatar sm">{(me?.full_name || '?').trim()[0]}</span>}
+          <span className="avatar sm">{(me?.full_name || '?').trim()[0]}</span>
           <button className="link" onClick={() => supabase.auth.signOut()}>خروج</button>
         </div>
       </header>
