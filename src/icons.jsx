@@ -1,226 +1,306 @@
-// Cartoon icons drawn in the style of the ibnsina attend logo:
-// thick dark outlines, pajamas + bunny slippers at home, suit-with-shorts at the office.
+// Characters for each status, in the spirit of the logo: big heads, tired eyes, little props.
+// If the person has a photo, their real face goes on the character with a cartoon filter,
+// plus a funny accessory (sleep mask, sunglasses, sweat drop).
+import { useId } from 'react'
 
-const INK = '#1a1230'
+const INK = '#1d2b45'
 const SKINS = ['#f6c9a0', '#eab48a', '#d79b6f', '#c08458', '#f3d2b3']
-const HAIRS = ['#7a4a2a', '#3b2416', '#a0622d', '#1d1d1d', '#5c3a21']
+const HAIRS = ['#6b4226', '#3b2416', '#a0622d', '#1d1d1d', '#5c3a21']
 const PJ = ['#7fb3ea', '#f59ab9', '#9bd8a9', '#c3a6f5', '#f7c46c']
-const TIES = ['#9b5de5', '#f15bb5', '#f28c4b', '#2ec4b6', '#e63946']
+const TIES = ['#e2525e', '#7b5cc4', '#ff8a4c', '#2ec4b6', '#4a7fd0']
 
 export function looksFor(seed = '') {
   let h = 0
   for (const c of String(seed)) h = (h * 31 + c.charCodeAt(0)) >>> 0
   const pick = (arr, s) => arr[(h >>> s) % arr.length]
-  return { skin: pick(SKINS, 0), hair: pick(HAIRS, 3), pj: pick(PJ, 6), tie: pick(TIES, 9), female: false }
+  return { skin: pick(SKINS, 0), hair: pick(HAIRS, 3), pj: pick(PJ, 6), tie: pick(TIES, 9) }
 }
 
-function HairBack({ cx, cy, r, color, female }) {
-  if (!female) return null
+/** Shared head: drawn face, or the person's photo with a cartoon filter. */
+function Head({ cx, cy, r, skin, hair, female, avatar, face, uid, tilt = 0 }) {
+  const clip = `clip-${uid}`
+  const toon = `toon-${uid}`
+  const ex = r * 0.38
+  const ey = cy + r * 0.08
   return (
-    <path d={`M${cx - r - 3} ${cy - 4} Q${cx - r - 8} ${cy + r + 12} ${cx - r + 2} ${cy + r + 8} L${cx + r - 2} ${cy + r + 8} Q${cx + r + 8} ${cy + r + 12} ${cx + r + 3} ${cy - 4} Z`}
-      fill={color} stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+    <g transform={tilt ? `rotate(${tilt} ${cx} ${cy})` : undefined}>
+      {female && !avatar && (
+        <path d={`M${cx - r - 4} ${cy - 2} Q${cx - r - 10} ${cy + r + 14} ${cx - r + 4} ${cy + r + 10} L${cx + r - 4} ${cy + r + 10} Q${cx + r + 10} ${cy + r + 14} ${cx + r + 4} ${cy - 2} Z`}
+          fill={hair} stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+      )}
+      {!avatar && <>
+        <circle cx={cx - r + 1} cy={ey} r={r * 0.2} fill={skin} stroke={INK} strokeWidth="2.5" />
+        <circle cx={cx + r - 1} cy={ey} r={r * 0.2} fill={skin} stroke={INK} strokeWidth="2.5" />
+      </>}
+      <circle cx={cx} cy={cy} r={r} fill={skin} stroke={INK} strokeWidth="3.5" />
+      {avatar ? (
+        <>
+          <defs>
+            <clipPath id={clip}><circle cx={cx} cy={cy} r={r - 1.5} /></clipPath>
+            <filter id={toon} colorInterpolationFilters="sRGB">
+              <feColorMatrix type="saturate" values="1.35" />
+              <feComponentTransfer>
+                <feFuncR type="discrete" tableValues="0 .3 .55 .78 1" />
+                <feFuncG type="discrete" tableValues="0 .3 .55 .78 1" />
+                <feFuncB type="discrete" tableValues="0 .3 .55 .78 1" />
+              </feComponentTransfer>
+            </filter>
+          </defs>
+          <image href={avatar} x={cx - r} y={cy - r} width={r * 2} height={r * 2} preserveAspectRatio="xMidYMid slice" clipPath={`url(#${clip})`} filter={`url(#${toon})`} />
+          <circle cx={cx} cy={cy} r={r} fill="none" stroke={INK} strokeWidth="3.5" />
+        </>
+      ) : (
+        <>
+          <path d={`M${cx - r - 1} ${cy + 1} Q${cx - r + 1} ${cy - r - 8} ${cx - 3} ${cy - r - 5} Q${cx + 4} ${cy - r - 14} ${cx + 10} ${cy - r - 3} Q${cx + r + 6} ${cy - r + 1} ${cx + r + 1} ${cy + 1} Q${cx + 6} ${cy - r + 9} ${cx - 4} ${cy - r + 10} Q${cx - r + 4} ${cy - r + 12} ${cx - r - 1} ${cy + 1} Z`}
+            fill={hair} stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+          <circle cx={cx - ex - 3} cy={ey + r * 0.32} r={r * 0.13} fill="#ff8fa3" opacity=".55" />
+          <circle cx={cx + ex + 3} cy={ey + r * 0.32} r={r * 0.13} fill="#ff8fa3" opacity=".55" />
+          <Face cx={cx} ey={ey} ex={ex} r={r} face={face} skin={skin} />
+        </>
+      )}
+      <Accessory cx={cx} cy={cy} ey={ey} ex={ex} r={r} face={face} avatar={avatar} />
+    </g>
   )
 }
 
-function Hair({ cx, cy, r, color }) {
+function Face({ cx, ey, ex, r, face, skin }) {
+  const s = r / 22
+  if (face === 'sleep') return (
+    <g fill="none" stroke={INK} strokeWidth={2.8} strokeLinecap="round">
+      <path d={`M${cx - ex - 5 * s} ${ey} q${5 * s} ${4 * s} ${10 * s} 0`} />
+      <path d={`M${cx + ex - 5 * s} ${ey} q${5 * s} ${4 * s} ${10 * s} 0`} />
+      <ellipse cx={cx} cy={ey + 10 * s} rx={3 * s} ry={3.6 * s} fill={INK} stroke="none" />
+    </g>
+  )
+  if (face === 'tired') return (
+    <g strokeLinecap="round">
+      {[-1, 1].map(d => {
+        const x = cx + d * ex
+        return (
+          <g key={d}>
+            <ellipse cx={x} cy={ey} rx={5.5 * s} ry={5 * s} fill="#fff" stroke={INK} strokeWidth="2.2" />
+            <circle cx={x} cy={ey + 1.8 * s} r={2.3 * s} fill={INK} />
+            {/* heavy eyelid */}
+            <path d={`M${x - 5.6 * s} ${ey} A${5.6 * s} ${5 * s} 0 0 1 ${x + 5.6 * s} ${ey} Z`} fill={skin} stroke={INK} strokeWidth="2.2" />
+            {/* bags under the eyes */}
+            <path d={`M${x - 5 * s} ${ey + 7 * s} q${5 * s} ${3 * s} ${10 * s} 0`} fill="none" stroke="#8a6aa8" strokeWidth="1.8" opacity=".75" />
+            {/* worried brow: inner end higher */}
+            <path d={`M${x + d * 6 * s} ${ey - 8 * s} L${x - d * 5 * s} ${ey - 11 * s}`} stroke={INK} strokeWidth="2.4" />
+          </g>
+        )
+      })}
+      <path d={`M${cx - 7 * s} ${ey + 13 * s} q${3.5 * s} ${-3 * s} ${7 * s} 0 q${3.5 * s} ${3 * s} ${7 * s} 0`} fill="none" stroke={INK} strokeWidth="2.6" />
+    </g>
+  )
+  if (face === 'happy') return (
+    <path d={`M${cx - 8 * s} ${ey + 9 * s} Q${cx} ${ey + 18 * s} ${cx + 8 * s} ${ey + 9 * s} Z`} fill="#c2334d" stroke={INK} strokeWidth="2.4" strokeLinejoin="round" />
+  )
+  // smile (office)
   return (
-    <path
-      d={`M${cx - r - 1} ${cy + 2} Q${cx - r} ${cy - r - 6} ${cx - 2} ${cy - r - 4} Q${cx + 4} ${cy - r - 12} ${cx + 9} ${cy - r - 3} Q${cx + r + 4} ${cy - r} ${cx + r + 1} ${cy + 2} Q${cx + 4} ${cy - r + 6} ${cx - r - 1} ${cy + 2} Z`}
-      fill={color} stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+    <g>
+      {[-1, 1].map(d => (
+        <g key={d}>
+          <ellipse cx={cx + d * ex} cy={ey} rx={4.8 * s} ry={5.6 * s} fill="#fff" stroke={INK} strokeWidth="2.2" />
+          <circle cx={cx + d * ex + 1 * s} cy={ey + 1 * s} r={2.5 * s} fill={INK} />
+          <circle cx={cx + d * ex + 2 * s} cy={ey - 1 * s} r={0.9 * s} fill="#fff" />
+        </g>
+      ))}
+      <path d={`M${cx - 8 * s} ${ey + 9 * s} Q${cx} ${ey + 19 * s} ${cx + 9 * s} ${ey + 8 * s} Z`} fill="#c2334d" stroke={INK} strokeWidth="2.4" strokeLinejoin="round" />
+      <path d={`M${cx - 4 * s} ${ey + 13 * s} q${4 * s} ${3 * s} ${8 * s} 0`} fill="#ff8fa3" />
+    </g>
   )
 }
 
-/** Someone asleep in bed, tucked under the blanket, phone peeking out. */
-export function SleepIcon({ skin = SKINS[0], hair = HAIRS[0], pj = PJ[0], female = false, className, title }) {
+function Accessory({ cx, cy, ey, ex, r, face, avatar }) {
+  const s = r / 22
+  if (face === 'sleep' && avatar) return (
+    // pink sleep mask across the real face
+    <g>
+      <path d={`M${cx - r + 1} ${ey - 5 * s} Q${cx} ${ey - 9 * s} ${cx + r - 1} ${ey - 5 * s} L${cx + r - 2} ${ey + 5 * s} Q${cx} ${ey + 1 * s} ${cx - r + 2} ${ey + 5 * s} Z`} fill="#ff8fb1" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d={`M${cx - ex - 5 * s} ${ey} q${5 * s} ${3 * s} ${10 * s} 0 M${cx + ex - 5 * s} ${ey} q${5 * s} ${3 * s} ${10 * s} 0`} fill="none" stroke={INK} strokeWidth="2" strokeLinecap="round" />
+    </g>
+  )
+  if (face === 'happy') return (
+    // sunglasses
+    <g>
+      <path d={`M${cx - r + 1} ${ey - 3 * s} H${cx + r - 1}`} stroke={INK} strokeWidth="2.6" />
+      <rect x={cx - ex - 8 * s} y={ey - 5 * s} width={15 * s} height={10 * s} rx={4 * s} fill={INK} />
+      <rect x={cx + ex - 7 * s} y={ey - 5 * s} width={15 * s} height={10 * s} rx={4 * s} fill={INK} />
+      <path d={`M${cx - ex - 5 * s} ${ey - 2.5 * s} l${4 * s} 0 M${cx + ex - 4 * s} ${ey - 2.5 * s} l${4 * s} 0`} stroke="#9fd8ff" strokeWidth="1.8" strokeLinecap="round" />
+    </g>
+  )
+  if (face === 'tired') return (
+    // sweat drop
+    <path d={`M${cx + r * 0.95} ${cy - r * 0.55} q${5 * s} ${7 * s} 0 ${10 * s} q${-5 * s} ${-3 * s} 0 ${-10 * s} Z`} fill="#5bc0f0" stroke={INK} strokeWidth="1.8" />
+  )
+  return null
+}
+
+const Shadow = ({ y = 150 }) => <ellipse cx="100" cy={y} rx="88" ry="6" fill="#1d2b45" opacity=".12" />
+
+/** Home: tucked into bed, tea steaming on the nightstand, phone glowing under the blanket. */
+export function SleepIcon({ skin = SKINS[0], hair = HAIRS[0], pj = PJ[0], female = false, avatar, className, title }) {
+  const uid = useId().replace(/:/g, '')
   return (
-    <svg viewBox="0 0 200 150" className={className} role="img" aria-label={title || 'شغال من البيت'}>
-      <ellipse cx="104" cy="142" rx="92" ry="6" fill="#000" opacity=".18" />
-      {/* headboard */}
-      <rect x="10" y="38" width="20" height="98" rx="8" fill="#c9874a" stroke={INK} strokeWidth="3.5" />
-      <circle cx="20" cy="52" r="4" fill="#f3b66b" stroke={INK} strokeWidth="2" />
-      {/* bed base */}
-      <rect x="22" y="96" width="170" height="30" rx="10" fill="#e09c58" stroke={INK} strokeWidth="3.5" />
-      <rect x="30" y="124" width="10" height="14" rx="3" fill="#8a5428" stroke={INK} strokeWidth="3" />
-      <rect x="174" y="124" width="10" height="14" rx="3" fill="#8a5428" stroke={INK} strokeWidth="3" />
-      {/* pillow */}
-      <ellipse cx="56" cy="86" rx="28" ry="14" fill="#fff" stroke={INK} strokeWidth="3.5" />
-      {/* head */}
-      <HairBack cx={58} cy={70} r={17} color={hair} female={female} />
-      <circle cx="58" cy="72" r="17" fill={skin} stroke={INK} strokeWidth="3.5" />
-      <Hair cx={58} cy={70} r={17} color={hair} />
-      <path d="M48 74 q4 3 8 0" fill="none" stroke={INK} strokeWidth="2.6" strokeLinecap="round" />
-      <path d="M62 74 q4 3 8 0" fill="none" stroke={INK} strokeWidth="2.6" strokeLinecap="round" />
-      <ellipse cx="60" cy="82" rx="3" ry="2.4" fill={INK} />
-      <circle cx="47" cy="79" r="2.6" fill="#f49ab0" opacity=".7" />
-      {/* blanket */}
-      <path d="M66 86 Q70 64 104 62 Q150 56 176 72 Q190 80 190 98 L190 112 Q130 118 66 108 Z"
-        fill={pj} stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
-      <path d="M66 86 Q100 76 120 80" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" opacity=".9" />
-      <g fill="#fff" opacity=".75">
-        <circle cx="132" cy="80" r="3" /><circle cx="156" cy="88" r="3" /><circle cx="110" cy="96" r="3" />
-        <circle cx="146" cy="102" r="3" /><circle cx="176" cy="96" r="3" /><circle cx="90" cy="100" r="2.5" />
+    <svg viewBox="0 0 200 160" className={className} role="img" aria-label={title || 'شغال من البيت'}>
+      <Shadow y={152} />
+      {/* nightstand + tea */}
+      <rect x="160" y="96" width="32" height="50" rx="5" fill="#d99a5b" stroke={INK} strokeWidth="3" />
+      <path d="M166 118 h20" stroke={INK} strokeWidth="2.5" strokeLinecap="round" />
+      <path d="M168 82 h18 l-2 14 h-14 z" fill="#fff" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M186 85 q6 0 5 5 q-1 4 -6 3" fill="none" stroke={INK} strokeWidth="2.2" />
+      <g className="steam" stroke="#b9c4d4" strokeWidth="2.4" fill="none" strokeLinecap="round">
+        <path d="M173 78 q-3 -5 0 -9 q3 -4 0 -9" /><path d="M181 78 q-3 -5 0 -9 q3 -4 0 -9" />
       </g>
-      {/* phone peeking out */}
-      <g transform="rotate(-18 120 56)">
-        <rect x="112" y="40" width="16" height="26" rx="4" fill="#2a2f45" stroke={INK} strokeWidth="3" />
-        <rect x="115" y="44" width="10" height="16" rx="2" fill="#bfe6ff" />
+      {/* bed */}
+      <rect x="6" y="50" width="20" height="98" rx="8" fill="#c9874a" stroke={INK} strokeWidth="3.5" />
+      <rect x="16" y="104" width="142" height="30" rx="10" fill="#e5a463" stroke={INK} strokeWidth="3.5" />
+      <rect x="24" y="132" width="10" height="16" rx="3" fill="#8a5428" stroke={INK} strokeWidth="3" />
+      <rect x="142" y="132" width="10" height="16" rx="3" fill="#8a5428" stroke={INK} strokeWidth="3" />
+      <ellipse cx="52" cy="96" rx="30" ry="14" fill="#fff" stroke={INK} strokeWidth="3.5" />
+      <Head cx={56} cy={74} r={24} skin={skin} hair={hair} female={female} avatar={avatar} face="sleep" uid={uid} tilt={-12} />
+      {/* blanket with pajama pattern */}
+      <path d="M70 96 Q76 72 108 70 Q140 66 156 84 Q162 92 160 112 L160 120 Q116 126 66 118 Z" fill={pj} stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
+      <path d="M70 96 Q96 86 118 90" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" opacity=".9" />
+      <g fill="#fff" opacity=".7">
+        <circle cx="126" cy="96" r="3.2" /><circle cx="146" cy="104" r="3.2" /><circle cx="104" cy="108" r="3.2" /><circle cx="134" cy="114" r="2.6" /><circle cx="88" cy="110" r="2.6" />
       </g>
-      <circle cx="116" cy="66" r="6" fill={skin} stroke={INK} strokeWidth="3" />
-      {/* Zzz */}
-      <g className="zzz" fill="#b794f6" stroke={INK} strokeWidth="1.2" fontFamily="'Readex Pro', sans-serif" fontWeight="800">
-        <text x="74" y="44" fontSize="16">z</text>
-        <text x="86" y="32" fontSize="20">z</text>
-        <text x="100" y="18" fontSize="24">Z</text>
+      {/* phone glow */}
+      <ellipse cx="118" cy="74" rx="14" ry="6" fill="#9fe1ff" opacity=".55" />
+      <g transform="rotate(-14 118 66)">
+        <rect x="110" y="52" width="16" height="25" rx="4" fill="#2a3550" stroke={INK} strokeWidth="2.8" />
+        <rect x="113" y="55.5" width="10" height="15" rx="2" fill="#bfeaff" />
       </g>
-      {/* bunny slipper */}
-      <ellipse cx="170" cy="140" rx="14" ry="6" fill="#a9c7ee" stroke={INK} strokeWidth="2.5" />
-      <ellipse cx="160" cy="132" rx="3" ry="7" fill="#a9c7ee" stroke={INK} strokeWidth="2" transform="rotate(-20 160 132)" />
-      <ellipse cx="166" cy="131" rx="3" ry="7" fill="#a9c7ee" stroke={INK} strokeWidth="2" transform="rotate(10 166 131)" />
+      <circle cx="113" cy="78" r="6" fill={skin} stroke={INK} strokeWidth="2.8" />
+      <g className="zzz" fill="#7b5cc4" fontFamily="'Lalezar', sans-serif">
+        <text x="82" y="46" fontSize="16">z</text><text x="94" y="34" fontSize="20">z</text><text x="108" y="20" fontSize="25">Z</text>
+      </g>
+      {/* bunny slippers */}
+      <g fill="#cfe0f5" stroke={INK} strokeWidth="2.3">
+        <ellipse cx="72" cy="150" rx="13" ry="5" />
+        <ellipse cx="64" cy="142" rx="3" ry="7" transform="rotate(-20 64 142)" />
+        <ellipse cx="70" cy="141" rx="3" ry="7" transform="rotate(12 70 141)" />
+      </g>
     </svg>
   )
 }
 
-/** Someone at the office: suit, tie… and shorts under the desk. */
-export function DeskIcon({ skin = SKINS[0], hair = HAIRS[0], tie = TIES[0], female = false, className, title }) {
+/** Office: suit and tie, coffee, plant, typing like the keyboard owes him money. */
+export function DeskIcon({ skin = SKINS[0], hair = HAIRS[0], tie = TIES[0], female = false, avatar, className, title }) {
+  const uid = useId().replace(/:/g, '')
   return (
-    <svg viewBox="0 0 200 150" className={className} role="img" aria-label={title || 'شغال من المكتب'}>
-      <ellipse cx="104" cy="143" rx="90" ry="6" fill="#000" opacity=".18" />
+    <svg viewBox="0 0 200 160" className={className} role="img" aria-label={title || 'شغال من المكتب'}>
+      <Shadow />
+      {/* plant */}
+      <path d="M178 62 q-14 -10 -6 -26 q8 10 6 26 q4 -16 18 -18 q-2 14 -18 18" fill="#5ecb8a" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M170 62 h18 l-3 16 h-12 z" fill="#ff8a4c" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
       {/* chair */}
-      <rect x="28" y="52" width="14" height="58" rx="6" fill="#7b5cc4" stroke={INK} strokeWidth="3.5" />
-      <rect x="30" y="100" width="62" height="12" rx="6" fill="#7b5cc4" stroke={INK} strokeWidth="3.5" />
-      <path d="M60 112 L60 130 M44 138 L76 138 M60 130 L46 138 M60 130 L74 138" stroke={INK} strokeWidth="4" strokeLinecap="round" />
-      {/* desk */}
-      <rect x="112" y="86" width="84" height="10" rx="3" fill="#c9874a" stroke={INK} strokeWidth="3.5" />
-      <rect x="160" y="96" width="30" height="44" rx="3" fill="#b77a40" stroke={INK} strokeWidth="3.5" />
-      <path d="M168 112 h14" stroke={INK} strokeWidth="3" strokeLinecap="round" />
-      {/* monitor */}
-      <rect x="140" y="38" width="52" height="36" rx="5" fill="#2a2f45" stroke={INK} strokeWidth="3.5" />
-      <rect x="145" y="43" width="42" height="26" rx="2" fill="#8fd3ff" />
-      <path d="M150 50 h20 M150 56 h28 M150 62 h14" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
-      <rect x="161" y="74" width="10" height="12" fill="#2a2f45" stroke={INK} strokeWidth="3" />
-      <rect x="120" y="80" width="30" height="6" rx="2" fill="#e8e8f0" stroke={INK} strokeWidth="2.5" />
-      {/* legs: suit trousers + shoes */}
-      <path d="M68 108 L104 111 L105 134" fill="none" stroke={INK} strokeWidth="17" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M68 108 L104 111 L105 134" fill="none" stroke="#2f3b6e" strokeWidth="10.5" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M96 136 h20 q4 0 4 5 h-24 z" fill={INK} />
-      {/* trousers seat */}
-      <path d="M50 92 L94 94 Q100 104 96 114 L60 114 Q48 106 50 92 Z" fill="#2f3b6e" stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
-      <path d="M84 104 L100 106" stroke="#46548f" strokeWidth="2" strokeLinecap="round" />
-      {/* torso: suit jacket */}
-      <path d="M52 62 Q64 56 80 58 Q94 60 98 72 L96 96 L50 96 Q46 78 52 62 Z" fill="#26325f" stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
-      <path d="M66 60 L74 76 L82 60 Z" fill="#fff" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
-      <path d="M74 64 L71 70 L74 86 L77 70 Z" fill={tie} stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
-      {/* arm to keyboard, pointing */}
-      <path d="M88 70 Q104 78 126 80" fill="none" stroke={INK} strokeWidth="13" strokeLinecap="round" />
-      <path d="M88 70 Q104 78 126 80" fill="none" stroke="#26325f" strokeWidth="7" strokeLinecap="round" />
-      <circle cx="128" cy="80" r="6" fill={skin} stroke={INK} strokeWidth="3" />
-      {/* head */}
-      <HairBack cx={74} cy={38} r={17} color={hair} female={female} />
-      <circle cx="74" cy="40" r="17" fill={skin} stroke={INK} strokeWidth="3.5" />
-      <Hair cx={74} cy={38} r={17} color={hair} />
-      <circle cx="67" cy="40" r="4.4" fill="#fff" stroke={INK} strokeWidth="2" />
-      <circle cx="81" cy="40" r="4.4" fill="#fff" stroke={INK} strokeWidth="2" />
-      <circle cx="68.5" cy="41" r="2" fill={INK} /><circle cx="82.5" cy="41" r="2" fill={INK} />
-      <path d="M66 48 Q74 57 83 48 Z" fill="#c2334d" stroke={INK} strokeWidth="2.4" strokeLinejoin="round" />
-      {/* sparkle */}
-      <g className="spark" stroke="#f28c4b" strokeWidth="3" strokeLinecap="round">
-        <path d="M112 22 l6 -6" /><path d="M118 30 h8" /><path d="M106 16 l0 -8" />
-      </g>
+      <rect x="20" y="60" width="16" height="62" rx="7" fill="#7b5cc4" stroke={INK} strokeWidth="3.5" />
+      <rect x="24" y="110" width="66" height="13" rx="6" fill="#7b5cc4" stroke={INK} strokeWidth="3.5" />
+      <path d="M56 123 V140 M40 148 L72 148 M56 140 L42 148 M56 140 L70 148" stroke={INK} strokeWidth="4" strokeLinecap="round" />
+      {/* desk + monitor + mug */}
+      <rect x="110" y="94" width="88" height="11" rx="3" fill="#c9874a" stroke={INK} strokeWidth="3.5" />
+      <rect x="162" y="105" width="30" height="42" rx="3" fill="#b77a40" stroke={INK} strokeWidth="3.5" />
+      <path d="M170 120 h14" stroke={INK} strokeWidth="3" strokeLinecap="round" />
+      <rect x="128" y="44" width="56" height="38" rx="6" fill="#2a3550" stroke={INK} strokeWidth="3.5" />
+      <rect x="133" y="49" width="46" height="28" rx="3" fill="#a5e3ff" />
+      <path d="M138 56 h22 M138 62 h30 M138 68 h16" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M152 82 v12 M144 94 h16" stroke={INK} strokeWidth="3.5" />
+      <path d="M112 80 h14 l-2 14 h-10 z" fill="#ff6b81" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+      <g className="steam" stroke="#b9c4d4" strokeWidth="2.2" fill="none" strokeLinecap="round"><path d="M116 76 q-3 -4 0 -8" /><path d="M122 76 q-3 -4 0 -8" /></g>
+      {/* legs: trousers */}
+      <path d="M66 116 L100 118 L101 142" fill="none" stroke={INK} strokeWidth="17" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M66 116 L100 118 L101 142" fill="none" stroke="#33426e" strokeWidth="10.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M92 144 h20 q4 0 4 5 h-24 z" fill={INK} />
+      {/* torso: jacket */}
+      <path d="M46 74 Q58 66 76 68 Q92 70 96 84 L94 112 L46 112 Q40 92 46 74 Z" fill="#2c3b66" stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
+      <path d="M62 70 L70 88 L78 70 Z" fill="#fff" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M70 74 L67 81 L70 98 L73 81 Z" fill={tie} stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
+      {/* typing arm */}
+      <path d="M86 82 Q102 90 124 92" fill="none" stroke={INK} strokeWidth="13" strokeLinecap="round" />
+      <path d="M86 82 Q102 90 124 92" fill="none" stroke="#2c3b66" strokeWidth="7" strokeLinecap="round" />
+      <rect x="116" y="89" width="26" height="5" rx="2" fill="#e8ecf2" stroke={INK} strokeWidth="2.2" />
+      <circle cx="125" cy="91" r="6" fill={skin} stroke={INK} strokeWidth="2.8" />
+      <Head cx={68} cy={44} r={25} skin={skin} hair={hair} female={female} avatar={avatar} face="smile" uid={uid} />
+      <g className="spark" stroke="#ff8a4c" strokeWidth="3" strokeLinecap="round"><path d="M104 18 l6 -6" /><path d="M110 26 h8" /><path d="M98 12 v-8" /></g>
     </svg>
   )
 }
 
-/** On leave: beach chair, umbrella, sunglasses and a cold drink. */
-export function LeaveIcon({ skin = SKINS[0], hair = HAIRS[0], pj = PJ[0], female = false, className, title }) {
+/** Outside: bench, suitcase, laptop on knees, rain cloud and no signal. Pure despair. */
+export function OutsideIcon({ skin = SKINS[0], hair = HAIRS[0], pj = PJ[0], female = false, avatar, className, title }) {
+  const uid = useId().replace(/:/g, '')
   return (
-    <svg viewBox="0 0 200 150" className={className} role="img" aria-label={title || 'إجازة'}>
-      <ellipse cx="100" cy="140" rx="96" ry="10" fill="#f3d08a" stroke={INK} strokeWidth="3" />
-      {/* sun */}
-      <g className="spark">
-        <circle cx="28" cy="26" r="13" fill="#f9c650" stroke={INK} strokeWidth="3" />
-        <path d="M28 9 v-6 M11 26 h-6 M28 43 v6 M45 26 h6 M16 14 l-4 -4 M40 14 l4 -4 M16 38 l-4 4" stroke="#f9c650" strokeWidth="3" strokeLinecap="round" />
-      </g>
-      {/* umbrella */}
-      <path d="M152 136 L146 40" stroke={INK} strokeWidth="4" strokeLinecap="round" />
-      <path d="M100 52 Q146 -4 196 46 Q184 38 172 46 Q160 36 148 44 Q136 36 124 46 Q112 40 100 52 Z" fill="#ec6a7e" stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
-      <path d="M124 46 Q132 16 146 10 Q160 18 172 46" fill="none" stroke="#fff" strokeWidth="6" opacity=".85" />
-      {/* deck chair */}
-      <path d="M36 132 L62 74 M62 74 L74 80 M44 132 L110 132 M98 132 L118 104" stroke={INK} strokeWidth="4" strokeLinecap="round" />
-      <path d="M58 80 L74 86 L60 120 L118 120 L124 108 L66 108" fill="#5bbcec" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
-      {/* body lying back */}
-      <path d="M70 102 Q84 92 112 100 L118 108 L72 112 Z" fill={pj} stroke={INK} strokeWidth="3" strokeLinejoin="round" />
-      <path d="M114 104 L146 110 L150 118" fill="none" stroke={INK} strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M114 104 L146 110 L150 118" fill="none" stroke={skin} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
-      <ellipse cx="154" cy="121" rx="7" ry="4" fill="#ec6a7e" stroke={INK} strokeWidth="2.5" />
-      {/* arm behind head */}
-      <path d="M86 96 Q70 70 60 78" fill="none" stroke={INK} strokeWidth="10" strokeLinecap="round" />
-      <path d="M86 96 Q70 70 60 78" fill="none" stroke={skin} strokeWidth="5" strokeLinecap="round" />
-      {/* head + sunglasses */}
-      <HairBack cx={72} cy={84} r={15} color={hair} female={female} />
-      <circle cx="72" cy="86" r="15" fill={skin} stroke={INK} strokeWidth="3.5" />
-      <Hair cx={72} cy={84} r={15} color={hair} />
-      <path d="M60 85 h26" stroke={INK} strokeWidth="2.5" />
-      <rect x="61" y="83" width="10" height="7" rx="3" fill={INK} />
-      <rect x="74" y="83" width="10" height="7" rx="3" fill={INK} />
-      <path d="M66 95 Q73 100 80 95" fill="none" stroke={INK} strokeWidth="2.5" strokeLinecap="round" />
-      {/* drink */}
-      <path d="M170 104 L188 104 L184 130 L174 130 Z" fill="#f9a65a" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
-      <path d="M182 104 L190 86" stroke="#ec6a7e" strokeWidth="3" strokeLinecap="round" />
-      <circle cx="172" cy="104" r="5" fill="#b8e06a" stroke={INK} strokeWidth="2" />
-    </svg>
-  )
-}
-
-/** Working from outside: on a bench with a suitcase, laptop on knees, rain cloud, no signal. Pure despair. */
-export function OutsideIcon({ skin = SKINS[0], hair = HAIRS[0], pj = PJ[0], female = false, className, title }) {
-  return (
-    <svg viewBox="0 0 200 150" className={className} role="img" aria-label={title || 'شغال من برة'}>
-      <ellipse cx="100" cy="142" rx="92" ry="6" fill="#000" opacity=".18" />
-      {/* rain cloud over the head */}
+    <svg viewBox="0 0 200 160" className={className} role="img" aria-label={title || 'شغال من برة'}>
+      <Shadow />
       <g className="rain">
-        <path d="M58 30 Q56 14 72 14 Q78 2 94 8 Q108 2 112 16 Q126 16 124 30 Z" fill="#8fa3b8" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
-        <path d="M70 38 l-3 8 M86 38 l-3 8 M102 38 l-3 8 M114 38 l-3 8" stroke="#5bbcec" strokeWidth="3" strokeLinecap="round" />
+        <path d="M44 28 Q42 12 58 12 Q64 0 82 6 Q98 0 102 14 Q118 14 116 28 Z" fill="#9fb0c4" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+        <path d="M56 36 l-3 9 M72 36 l-3 9 M88 36 l-3 9 M104 36 l-3 9" stroke="#4aa8e0" strokeWidth="3" strokeLinecap="round" />
       </g>
-      {/* no signal */}
-      <g transform="translate(150 18)">
+      <g transform="translate(150 16)">
         <rect x="0" y="16" width="5" height="6" rx="1" fill={INK} />
         <rect x="8" y="11" width="5" height="11" rx="1" fill="none" stroke={INK} strokeWidth="2" />
         <rect x="16" y="5" width="5" height="17" rx="1" fill="none" stroke={INK} strokeWidth="2" />
-        <path d="M24 0 L40 16 M40 0 L24 16" stroke="#ec6a7e" strokeWidth="3.5" strokeLinecap="round" />
+        <path d="M26 0 L40 14 M40 0 L26 14" stroke="#ff6b81" strokeWidth="3.5" strokeLinecap="round" />
       </g>
       {/* bench */}
-      <rect x="22" y="102" width="150" height="10" rx="4" fill="#c9874a" stroke={INK} strokeWidth="3.5" />
-      <rect x="22" y="82" width="150" height="9" rx="4" fill="#c9874a" stroke={INK} strokeWidth="3" />
-      <path d="M34 112 v26 M160 112 v26" stroke={INK} strokeWidth="5" strokeLinecap="round" />
-      {/* travel suitcase */}
-      <rect x="150" y="108" width="32" height="30" rx="5" fill="#ee8a5a" stroke={INK} strokeWidth="3" />
-      <path d="M160 108 v-7 h12 v7" fill="none" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
-      <path d="M150 118 h32" stroke={INK} strokeWidth="2" />
-      <circle cx="160" cy="128" r="4" fill="#f9c650" stroke={INK} strokeWidth="1.5" />
-      <rect x="168" y="124" width="9" height="7" rx="1.5" fill="#5bbcec" stroke={INK} strokeWidth="1.5" />
+      <rect x="14" y="88" width="140" height="9" rx="4" fill="#c9874a" stroke={INK} strokeWidth="3" />
+      <rect x="14" y="110" width="140" height="10" rx="4" fill="#c9874a" stroke={INK} strokeWidth="3.5" />
+      <path d="M26 120 v26 M142 120 v26" stroke={INK} strokeWidth="5" strokeLinecap="round" />
+      {/* suitcase with stickers */}
+      <rect x="156" y="104" width="36" height="42" rx="6" fill="#ff8a4c" stroke={INK} strokeWidth="3" />
+      <path d="M166 104 v-8 h16 v8" fill="none" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M156 118 h36" stroke={INK} strokeWidth="2" />
+      <circle cx="166" cy="132" r="5" fill="#ffc94d" stroke={INK} strokeWidth="1.8" />
+      <rect x="175" y="126" width="11" height="9" rx="2" fill="#5bc0f0" stroke={INK} strokeWidth="1.8" transform="rotate(8 180 130)" />
+      <circle cx="162" cy="148" r="3" fill={INK} /><circle cx="186" cy="148" r="3" fill={INK} />
       {/* legs */}
-      <path d="M82 106 L104 108 L104 134" fill="none" stroke={INK} strokeWidth="15" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M82 106 L104 108 L104 134" fill="none" stroke="#3f5f86" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M95 136 h18 q4 0 4 5 h-22 z" fill={INK} />
-      {/* body hunched */}
-      <path d="M66 70 Q80 60 94 66 Q102 74 100 104 L66 104 Q60 88 66 70 Z" fill={pj} stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
-      {/* laptop on knees */}
-      <path d="M96 98 L132 98 L126 106 L92 106 Z" fill="#cfd8e3" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
-      <path d="M100 98 L110 72 L138 72 L130 98 Z" fill="#2a2f45" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
-      <path d="M108 92 L114 78 L132 78 L127 92 Z" fill="#8fd3ff" />
-      <path d="M90 82 Q100 92 104 98" fill="none" stroke={INK} strokeWidth="9" strokeLinecap="round" />
-      <path d="M90 82 Q100 92 104 98" fill="none" stroke={skin} strokeWidth="4.5" strokeLinecap="round" />
-      {/* head, drooping */}
-      <HairBack cx={80} cy={52} r={16} color={hair} female={female} />
-      <circle cx="80" cy="54" r="16" fill={skin} stroke={INK} strokeWidth="3.5" />
-      <Hair cx={80} cy={52} r={16} color={hair} />
-      {/* worried brows, tired eyes, wobbly frown */}
-      <path d="M68 47 L76 50 M92 47 L84 50" stroke={INK} strokeWidth="2.5" strokeLinecap="round" />
-      <path d="M69 55 q4 -3 7 0 M84 55 q4 -3 7 0" fill="none" stroke={INK} strokeWidth="2.5" strokeLinecap="round" />
-      <path d="M71 59 q3 2 6 0 M85 59 q3 2 6 0" fill="none" stroke="#7c6aa8" strokeWidth="1.5" opacity=".7" />
-      <path d="M73 66 q3 -3 7 0 q3 -3 7 0" fill="none" stroke={INK} strokeWidth="2.5" strokeLinecap="round" />
-      {/* sweat drop */}
-      <path d="M97 44 q4 6 0 9 q-4 -3 0 -9 Z" fill="#5bbcec" stroke={INK} strokeWidth="1.5" />
+      <path d="M74 114 L98 116 L98 142" fill="none" stroke={INK} strokeWidth="15" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M74 114 L98 116 L98 142" fill="none" stroke="#3f5f86" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M89 144 h18 q4 0 4 5 h-22 z" fill={INK} />
+      {/* hunched body */}
+      <path d="M56 78 Q70 68 86 74 Q94 82 92 112 L58 112 Q50 96 56 78 Z" fill={pj} stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
+      {/* laptop */}
+      <path d="M90 106 L128 106 L122 114 L86 114 Z" fill="#d3dbe6" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M94 106 L104 80 L134 80 L126 106 Z" fill="#2a3550" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M102 100 L108 86 L128 86 L123 100 Z" fill="#a5e3ff" />
+      <text x="110" y="97" fontSize="9" fill="#ff6b81" fontWeight="700">!</text>
+      <path d="M82 90 Q94 100 98 106" fill="none" stroke={INK} strokeWidth="9" strokeLinecap="round" />
+      <path d="M82 90 Q94 100 98 106" fill="none" stroke={skin} strokeWidth="4.5" strokeLinecap="round" />
+      <Head cx={72} cy={56} r={24} skin={skin} hair={hair} female={female} avatar={avatar} face="tired" uid={uid} tilt={8} />
+    </svg>
+  )
+}
+
+/** Leave: beach chair, umbrella, sunglasses, cold drink. */
+export function LeaveIcon({ skin = SKINS[0], hair = HAIRS[0], pj = PJ[0], female = false, avatar, className, title }) {
+  const uid = useId().replace(/:/g, '')
+  return (
+    <svg viewBox="0 0 200 160" className={className} role="img" aria-label={title || 'إجازة'}>
+      <ellipse cx="100" cy="148" rx="96" ry="10" fill="#ffe1a3" stroke={INK} strokeWidth="3" />
+      <g className="spark">
+        <circle cx="26" cy="26" r="13" fill="#ffc94d" stroke={INK} strokeWidth="3" />
+        <path d="M26 7 v-5 M7 26 h-5 M26 45 v5 M45 26 h5 M13 13 l-4 -4 M39 13 l4 -4" stroke="#ffb020" strokeWidth="3" strokeLinecap="round" />
+      </g>
+      {/* umbrella */}
+      <path d="M154 144 L148 46" stroke={INK} strokeWidth="4" strokeLinecap="round" />
+      <path d="M102 58 Q148 0 198 52 Q186 44 174 52 Q162 42 150 50 Q138 42 126 52 Q114 46 102 58 Z" fill="#ff6b81" stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
+      <path d="M126 52 Q134 22 148 16 Q162 24 174 52" fill="none" stroke="#fff" strokeWidth="7" opacity=".85" />
+      {/* drink */}
+      <path d="M172 112 L190 112 L186 140 L176 140 Z" fill="#ffad4d" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M184 112 L192 92" stroke="#ff6b81" strokeWidth="3" strokeLinecap="round" />
+      <circle cx="174" cy="112" r="5.5" fill="#b8e06a" stroke={INK} strokeWidth="2" />
+      {/* deck chair */}
+      <path d="M30 142 L58 84 M58 84 L70 90 M40 142 L108 142 M96 142 L116 114" stroke={INK} strokeWidth="4" strokeLinecap="round" />
+      <path d="M54 90 L70 96 L56 130 L116 130 L122 118 L62 118" fill="#5bc0f0" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+      {/* lying body */}
+      <path d="M66 112 Q80 102 110 110 L116 118 L68 122 Z" fill={pj} stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M112 114 L144 120 L148 128" fill="none" stroke={INK} strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M112 114 L144 120 L148 128" fill="none" stroke={skin} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+      <ellipse cx="152" cy="131" rx="7" ry="4" fill="#ff6b81" stroke={INK} strokeWidth="2.5" />
+      <path d="M82 106 Q66 76 52 84" fill="none" stroke={INK} strokeWidth="10" strokeLinecap="round" />
+      <path d="M82 106 Q66 76 52 84" fill="none" stroke={skin} strokeWidth="5" strokeLinecap="round" />
+      <Head cx={66} cy={88} r={23} skin={skin} hair={hair} female={female} avatar={avatar} face="happy" uid={uid} tilt={-18} />
     </svg>
   )
 }
@@ -230,13 +310,13 @@ export function AlarmIcon({ className }) {
   return (
     <svg viewBox="0 0 120 120" className={className} role="img" aria-label="لسه ما سجلش">
       <path d="M34 98 l-10 14 M86 98 l10 14" stroke={INK} strokeWidth="5" strokeLinecap="round" />
-      <circle cx="28" cy="28" r="14" fill="#b794f6" stroke={INK} strokeWidth="4" />
-      <circle cx="92" cy="28" r="14" fill="#b794f6" stroke={INK} strokeWidth="4" />
-      <circle cx="60" cy="64" r="40" fill="#8b6ee0" stroke={INK} strokeWidth="4.5" />
+      <circle cx="28" cy="28" r="14" fill="#ffc94d" stroke={INK} strokeWidth="4" />
+      <circle cx="92" cy="28" r="14" fill="#ffc94d" stroke={INK} strokeWidth="4" />
+      <circle cx="60" cy="64" r="40" fill="#ff8a4c" stroke={INK} strokeWidth="4.5" />
       <circle cx="60" cy="64" r="31" fill="#fff" stroke={INK} strokeWidth="3" />
       <path d="M60 64 V44 M60 64 L74 72" stroke={INK} strokeWidth="5" strokeLinecap="round" />
       <circle cx="60" cy="64" r="4" fill={INK} />
-      <rect x="54" y="14" width="12" height="10" rx="3" fill="#6b54b8" stroke={INK} strokeWidth="3" />
+      <rect x="54" y="14" width="12" height="10" rx="3" fill="#e2525e" stroke={INK} strokeWidth="3" />
     </svg>
   )
 }

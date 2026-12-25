@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase, cairoToday } from './supabase'
 import { addDays, weekStart, fmt } from './dates'
-import { SleepIcon, DeskIcon, LeaveIcon, OutsideIcon, AlarmIcon, looksFor } from './icons'
+import { SleepIcon, DeskIcon, LeaveIcon, OutsideIcon, AlarmIcon } from './icons'
 
 function verdict(home, office, leave, outside, none) {
   if (outside >= 3) return 'أسبوع الشنطة 🧳 ربنا يقويك'
@@ -14,7 +14,7 @@ function verdict(home, office, leave, outside, none) {
 }
 
 // The signed-in employee's own week: one card per day, with totals.
-export default function MyWeek({ userId, me }) {
+export default function MyWeek({ userId, look }) {
   const today = cairoToday()
   const [start, setStart] = useState(weekStart(today))
   const [rows, setRows] = useState([])
@@ -42,8 +42,6 @@ export default function MyWeek({ userId, me }) {
   }
 
   const isThisWeek = start === weekStart(today)
-  const looks = looksFor(userId)
-  const female = me?.gender === 'female'
 
   return (
     <main className="page myweek">
@@ -87,10 +85,10 @@ export default function MyWeek({ userId, me }) {
                 {d === today && <span className="today-dot">النهاردة</span>}
               </div>
               <div className="day-art">
-                {v === 'home' && <SleepIcon {...looks} female={female} />}
-                {v === 'office' && <DeskIcon {...looks} female={female} />}
-                {v === 'leave' && <LeaveIcon {...looks} female={female} />}
-                {v === 'outside' && <OutsideIcon {...looks} female={female} />}
+                {v === 'home' && <SleepIcon {...look} />}
+                {v === 'office' && <DeskIcon {...look} />}
+                {v === 'leave' && <LeaveIcon {...look} />}
+                {v === 'outside' && <OutsideIcon {...look} />}
                 {!v && !future && <AlarmIcon className="alarm" />}
                 {!v && future && <span className="future-mark">🔮</span>}
               </div>

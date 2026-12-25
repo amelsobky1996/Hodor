@@ -10,6 +10,7 @@ import MyWeek from './MyWeek'
 
 const ORDER = ['home', 'office', 'outside', 'leave']
 const ICONS = { home: SleepIcon, office: DeskIcon, outside: OutsideIcon, leave: LeaveIcon }
+const REACTIONS = ['😂', '👍', '😴', '🔥', '🫵', '🙏']
 
 function greeting() {
   const h = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Africa/Cairo' }).format(new Date()))
@@ -20,6 +21,9 @@ const todayLabel = () =>
   new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' }).format(new Date())
 
 const firstName = (n = '') => n.trim().split(/\s+/)[0] || n
+
+// Character props for a person: stable colors + their real photo when they have one.
+export const lookOf = p => ({ ...looksFor(p?.id), female: p?.gender === 'female', avatar: p?.avatar_url || undefined })
 
 // What shows under someone's name: their picked line, or a stable fallback.
 function lineFor(st, id, day) {
@@ -37,22 +41,8 @@ export default function App() {
     return () => sub.subscription.unsubscribe()
   }, [])
 
-  return (
-    <>
-      <Aurora />
-      {session === undefined
-        ? <div className="splash"><Brand size="sm" /></div>
-        : session ? <Main userId={session.user.id} /> : <Login />}
-    </>
-  )
-}
-
-function Aurora() {
-  return (
-    <div className="aurora" aria-hidden>
-      <span className="blob b1" /><span className="blob b2" /><span className="blob b3" />
-    </div>
-  )
+  if (session === undefined) return <div className="splash"><Brand size="sm" /></div>
+  return session ? <Main userId={session.user.id} /> : <Login />
 }
 
 function Login() {
@@ -96,33 +86,37 @@ function Main({ userId }) {
   const [me, setMe] = useState(null)
   const [people, setPeople] = useState([])
   const [statuses, setStatuses] = useState({})
+  const [reactions, setReactions] = useState([])
   const [editors, setEditors] = useState([])
   const [viewers, setViewers] = useState([])
   const [day, setDay] = useState(cairoToday())
   const [tab, setTab] = useState('today')
-  const [editing, setEditing] = useState(null) // person whose status is being changed by an editor
-  const [asking, setAsking] = useState(null)   // { kind, uid, name, note }
+  const [editing, setEditing] = useState(null)
+  const [asking, setAsking] = useState(null) // { kind, uid, name, look, note }
   const [toast, setToast] = useState('')
   const [burst, setBurst] = useState(null)
 
   const load = useCallback(async () => {
-    const [p, s, e, v] = await Promise.all([
-      supabase.from('profiles').select('id,username,full_name,job_title,gender,is_admin,active').eq('active', true).order('full_name'),
+    const [p, s, r, e, v] = await Promise.all([
+      supabase.from('profiles').select('id,username,full_name,job_title,gender,avatar_url,is_admin,active').eq('active', true).order('full_name'),
       supabase.from('hodor_status').select('user_id,location,note,updated_by,updated_at').eq('day', day),
+      supabase.from('hodor_reactions').select('target_id,user_id,emoji').eq('day', day),
       supabase.from('hodor_editors').select('user_id'),
       supabase.from('hodor_report_viewers').select('user_id'),
     ])
     if (p.data) { setPeople(p.data); setMe(p.data.find(x => x.id === userId) || null) }
-    if (s.data) setStatuses(Object.fromEntries(s.data.map(r => [r.user_id, r])))
-    if (e.data) setEditors(e.data.map(r => r.user_id))
-    if (v.data) setViewers(v.data.map(r => r.user_id))
+    if (s.data) setStatuses(Object.fromEntries(s.data.map(x => [x.user_id, x])))
+    if (r.data) setReactions(r.data)
+    if (e.data) setEditors(e.data.map(x => x.user_id))
+    if (v.data) setViewers(v.data.map(x => x.user_id))
   }, [day, userId])
 
   useEffect(() => { load() }, [load])
 
   useEffect(() => {
-    const ch = supabase.channel('hodor-status')
+    const ch = supabase.channel('hodor-live')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'hodor_status' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'hodor_reactions' }, () => load())
       .subscribe()
     const t = setInterval(() => setDay(cairoToday()), 60_000)
     return () => { supabase.removeChannel(ch); clearInterval(t) }
@@ -139,7 +133,7 @@ function Main({ userId }) {
     const p = people.find(x => x.id === uid)
     const cur = statuses[uid]
     setEditing(null)
-    setAsking({ kind, uid, name: uid === userId ? null : p?.full_name, female: p?.gender === 'female', note: cur?.location === kind ? cur?.note || '' : '' })
+    setAsking({ kind, uid, name: uid === userId ? null : p?.full_name, look: lookOf(p), note: cur?.location === kind ? cur?.note || '' : '' })
   }
 
   async function save(uid, location, note) {
@@ -151,6 +145,22 @@ function Main({ userId }) {
       setBurst({ emoji: STATUS[location].emoji, key: Date.now() })
       flash(location === 'outside' ? `ربنا معاك في ${note} 🧳` : `${STATUS[location].emoji} ${note}`)
     } else flash('اتعدل ✔')
+  }
+
+  function shuffleMine() {
+    const st = statuses[userId]
+    if (st && st.location !== 'outside') save(userId, st.location, randomFrom(MOODS[st.location].filter(m => m !== st.note)))
+  }
+
+  // One reaction per person per teammate per day; tapping the same one again removes it.
+  async function react(targetId, emoji) {
+    const mine = reactions.find(r => r.target_id === targetId && r.user_id === userId)
+    const removing = mine?.emoji === emoji
+    setReactions(rs => [...rs.filter(r => !(r.target_id === targetId && r.user_id === userId)), ...(removing ? [] : [{ target_id: targetId, user_id: userId, emoji }])])
+    const { error } = removing
+      ? await supabase.from('hodor_reactions').delete().match({ day, target_id: targetId, user_id: userId })
+      : await supabase.from('hodor_reactions').upsert({ day, target_id: targetId, user_id: userId, emoji }, { onConflict: 'day,target_id,user_id' })
+    if (error) { flash('الريأكشن ماوصلش، جرّب تاني'); load() }
   }
 
   const tabs = [
@@ -173,17 +183,16 @@ function Main({ userId }) {
           ))}
         </nav>
         <div className="me-chip">
-          <span className="avatar sm">{(me?.full_name || '?').trim()[0]}</span>
+          {me?.avatar_url ? <img className="avatar sm" src={me.avatar_url} alt="" /> : <span className="avatar sm">{(me?.full_name || '?').trim()[0]}</span>}
           <button className="link" onClick={() => supabase.auth.signOut()}>خروج</button>
         </div>
       </header>
 
       {tab === 'today' && (
-        <Today me={me} userId={userId} people={people} statuses={statuses} day={day}
-          canEditOthers={canEditOthers} onChoose={choose} onPick={setEditing}
-          onShuffle={() => { const st = statuses[userId]; if (st && st.location !== 'outside') save(userId, st.location, randomFrom(MOODS[st.location].filter(m => m !== st.note))) }} />
+        <Today me={me} userId={userId} people={people} statuses={statuses} reactions={reactions} day={day}
+          canEditOthers={canEditOthers} onChoose={choose} onPick={setEditing} onShuffle={shuffleMine} onReact={react} />
       )}
-      {tab === 'mine' && <MyWeek userId={userId} me={me} />}
+      {tab === 'mine' && <MyWeek userId={userId} me={me} look={lookOf(me)} />}
       {tab === 'report' && canReport && <Report people={people} />}
       {tab === 'admin' && isAdmin && (
         <Admin me={me} people={people} editors={editors} viewers={viewers} onChanged={load} flash={flash} />
@@ -205,7 +214,7 @@ function Main({ userId }) {
               const Icon = ICONS[k]
               return (
                 <button key={k} className={`pick ${k}`} onClick={() => choose(editing.id, k)}>
-                  <Icon {...looksFor(editing.id)} female={editing.gender === 'female'} />
+                  <Icon {...lookOf(editing)} />
                   <span>{STATUS[k].label}</span>
                 </button>
               )
@@ -277,7 +286,7 @@ function MoodPrompt({ asking, onClose, onSave }) {
   return (
     <Sheet onClose={onClose} className={`mood-sheet ${asking.kind}`}>
       <div className="mood-head">
-        <Icon {...looksFor(asking.uid)} female={asking.female} className="mood-art" />
+        <Icon {...asking.look} className="mood-art" />
         <div>
           <span className="tag-pill">{STATUS[asking.kind].emoji} {STATUS[asking.kind].label}</span>
           <h4 className="display">{asking.name ? `${asking.name}: ${STATUS[asking.kind].ask}` : STATUS[asking.kind].ask}</h4>
@@ -303,7 +312,7 @@ function OutsidePrompt({ asking, onClose, onSave }) {
     <Sheet onClose={onClose} className="mood-sheet outside">
       <form onSubmit={e => { e.preventDefault(); if (clean) onSave(clean) }} className="outside-form">
         <div className="mood-head">
-          <OutsideIcon {...looksFor(asking.uid)} female={asking.female} className="mood-art" />
+          <OutsideIcon {...asking.look} className="mood-art" />
           <div>
             <span className="tag-pill">🧳 شغال من برة</span>
             <h4 className="display">{asking.name ? `${asking.name} شغال منين؟` : 'يا حبيبي… شغال منين؟'}</h4>
@@ -316,7 +325,7 @@ function OutsidePrompt({ asking, onClose, onSave }) {
   )
 }
 
-function Today({ me, userId, people, statuses, day, canEditOthers, onChoose, onPick, onShuffle }) {
+function Today({ me, userId, people, statuses, reactions, day, canEditOthers, onChoose, onPick, onShuffle, onReact }) {
   const [filter, setFilter] = useState('all')
   const groups = useMemo(() => {
     const g = { home: [], office: [], outside: [], leave: [], none: [] }
@@ -325,131 +334,95 @@ function Today({ me, userId, people, statuses, day, canEditOthers, onChoose, onP
   }, [people, statuses])
 
   const mine = statuses[userId]
-  const myLooks = looksFor(userId)
-  const female = me?.gender === 'female'
-  const nameOf = id => people.find(p => p.id === id)?.full_name
-  const ticker = people.filter(p => statuses[p.id])
+  const myLook = lookOf(me || { id: userId })
+  const shown = filter === 'all' ? [...ORDER, 'none'] : [filter]
+  const list = shown.flatMap(k => groups[k])
 
   return (
     <main className="page">
       <Install />
 
       <section className="hero">
-        <div className="hero-text">
-          <span className="date-chip">📅 {todayLabel()}</span>
-          <h1 className="display">{greeting()} يا <span className="grad">{firstName(me?.full_name) || '…'}</span></h1>
-          <p className="hero-q">شغال منين النهاردة؟ <span className="wiggle">🤔</span></p>
-        </div>
-        <div className="bubble">
-          <img src="/logo.png" alt="" />
-          <p>{quipOfDay(day)}</p>
-        </div>
+        <span className="date-chip">{todayLabel()}</span>
+        <h1 className="display">{greeting()} يا <span className="hl">{firstName(me?.full_name) || '…'}</span> 👋</h1>
+        <p className="quip">{quipOfDay(day)}</p>
       </section>
 
-      {mine && (
-        <section className={`my-status ${mine.location}`}>
-          <div className="ms-art">{(() => { const I = ICONS[mine.location]; return <I {...myLooks} female={female} /> })()}</div>
-          <div className="ms-text">
-            <small>حالتك النهاردة</small>
-            <b className="display">{STATUS[mine.location].emoji} {STATUS[mine.location].label}</b>
-            <span>{lineFor(mine, userId, day)}</span>
-          </div>
-          <div className="ms-actions">
-            {mine.location !== 'outside' && <button className="btn soft small" onClick={onShuffle}>🎲 حالة تانية</button>}
-            <button className="btn ghost small" onClick={() => onChoose(userId, mine.location)}>✏️ غيّر</button>
-          </div>
-        </section>
-      )}
-
+      <h2 className="section-title display">{mine ? 'حالتك النهاردة' : 'شغال منين النهاردة؟'}</h2>
       <section className="choices">
-        {ORDER.map((k, i) => {
+        {ORDER.map(k => {
           const Icon = ICONS[k]
+          const on = mine?.location === k
           return (
-            <button key={k} className={`choice ${k} ${mine?.location === k ? 'on' : ''}`} style={{ '--tilt': `${[-1.6, 1.2, -1, 1.5][i]}deg` }} onClick={() => onChoose(userId, k)}>
-              {mine?.location === k && <span className="stamp">ده أنا ✓</span>}
-              <Icon {...myLooks} female={female} className="choice-art" />
-              <span className="choice-label display">{STATUS[k].label}</span>
-            </button>
+            <div key={k} className={`choice ${k} ${on ? 'on' : ''} ${mine && !on ? 'dim' : ''}`}>
+              <button className="choice-main" onClick={() => onChoose(userId, k)}>
+                {on && <span className="check">✓</span>}
+                <Icon {...myLook} className="choice-art" />
+                <span className="choice-label display">{STATUS[k].label}</span>
+                {on && <span className="choice-mood">{lineFor(mine, userId, day)}</span>}
+              </button>
+              {on && k !== 'outside' && <button className="choice-dice" onClick={onShuffle} aria-label="حالة عشوائية">🎲</button>}
+            </div>
           )
         })}
       </section>
-      <p className="muted small center hint">{mine ? 'دوس على أي كارت تاني لو غيرت رأيك' : 'اختار كارت… وبعدين اختار مودك 😉'}</p>
-
-      {ticker.length > 0 && (
-        <div className="ticker" aria-label="حالات التيم">
-          <div className="ticker-track">
-            {[...ticker, ...ticker].map((p, i) => (
-              <span key={p.id + i}>{STATUS[statuses[p.id].location].emoji} <b>{firstName(p.full_name)}</b> {lineFor(statuses[p.id], p.id, day)}</span>
-            ))}
-          </div>
-        </div>
-      )}
 
       <section className="board">
         <div className="board-head">
           <h2 className="display">التيم فين النهاردة؟</h2>
-          {canEditOthers && <span className="muted small">دوس على أي حد عشان تعدّل مكانه ✏️</span>}
+          {canEditOthers && <span className="muted small">دوس على صورة أي حد عشان تعدّل مكانه</span>}
         </div>
 
-        <div className="stat-tiles">
-          <button className={`tile all ${filter === 'all' ? 'on' : ''}`} onClick={() => setFilter('all')}>
-            <b className="display">{people.length}</b><span>الكل 👥</span>
-          </button>
-          {[...ORDER, 'none'].map(k => (
-            <button key={k} className={`tile ${k} ${filter === k ? 'on' : ''}`} onClick={() => setFilter(filter === k ? 'all' : k)}>
-              <b className="display">{groups[k].length}</b>
-              <span>{k === 'none' ? '⏰ لسه' : `${STATUS[k].emoji} ${STATUS[k].short}`}</span>
+        <div className="chips">
+          <button className={filter === 'all' ? 'on' : ''} onClick={() => setFilter('all')}>الكل <b>{people.length}</b></button>
+          {[...ORDER, 'none'].map(k => groups[k].length > 0 && (
+            <button key={k} className={`${k} ${filter === k ? 'on' : ''}`} onClick={() => setFilter(filter === k ? 'all' : k)}>
+              {k === 'none' ? '⏰ لسه' : `${STATUS[k].emoji} ${STATUS[k].short}`} <b>{groups[k].length}</b>
             </button>
           ))}
         </div>
 
-        {[...ORDER, 'none'].map(k => (filter === 'all' || filter === k) && (groups[k].length > 0 || filter === k) && (
-          <Zone key={k} kind={k} people={groups[k]} day={day} statuses={statuses} canEdit={canEditOthers} onPick={onPick} nameOf={nameOf} />
-        ))}
+        <div className="grid">
+          {list.map(p => (
+            <Mate key={p.id} p={p} st={statuses[p.id]} day={day} me={userId} people={people}
+              reactions={reactions.filter(r => r.target_id === p.id)} canEdit={canEditOthers} onPick={onPick} onReact={onReact} />
+          ))}
+        </div>
       </section>
     </main>
   )
 }
 
-const ZONE_TITLE = {
-  home: ['🌙', 'في السرير'],
-  office: ['☀️', 'على المكتب'],
-  outside: ['🧳', 'من برة… ربنا معاهم'],
-  leave: ['🏖️', 'في إجازة'],
-  none: ['⏰', 'لسه ما سجّلوش… غالبًا نايمين بجد'],
-}
-const ZONE_EMPTY = {
-  home: 'محدش في السرير… لسه 😴', office: 'المكتب فاضي، التكييف شغال لوحده 🥶',
-  outside: 'محدش برة، الحمد لله 🙏', leave: 'محدش في إجازة، الكل شغال 💪', none: '',
-}
+function Mate({ p, st, day, me, people, reactions, canEdit, onPick, onReact }) {
+  const [open, setOpen] = useState(false)
+  const kind = st?.location || 'none'
+  const Icon = ICONS[kind]
+  const byOther = st?.updated_by && st.updated_by !== p.id ? people.find(x => x.id === st.updated_by)?.full_name : null
+  const counts = REACTIONS.map(e => [e, reactions.filter(r => r.emoji === e).length]).filter(([, n]) => n)
+  const mine = reactions.find(r => r.user_id === me)?.emoji
 
-function Zone({ kind, people, day, statuses, canEdit, onPick, nameOf }) {
-  const [emoji, title] = ZONE_TITLE[kind]
   return (
-    <div className={`zone ${kind}`}>
-      <div className="zone-head"><span className="zone-emoji">{emoji}</span><span className="display">{title}</span><span className="count">{people.length}</span></div>
-      {people.length === 0 ? (
-        <div className="zone-empty">{ZONE_EMPTY[kind]}</div>
-      ) : (
-        <div className="grid">
-          {people.map((p, i) => {
-            const looks = looksFor(p.id)
-            const female = p.gender === 'female'
-            const st = statuses[p.id]
-            const byOther = st?.updated_by && st.updated_by !== p.id ? nameOf(st.updated_by) : null
-            const Icon = ICONS[kind]
-            return (
-              <button key={p.id} className={`mate ${canEdit ? 'editable' : ''}`} style={{ '--tilt': `${((i * 37) % 5) - 2}deg` }} onClick={() => canEdit && onPick(p)} disabled={!canEdit}>
-                <span className="tape" />
-                <div className="mate-art-wrap">
-                  {Icon ? <Icon {...looks} female={female} className="mate-art" /> : <AlarmIcon className="mate-art alarm" />}
-                </div>
-                <span className="mate-name">{p.full_name}</span>
-                <span className="mate-line">{lineFor(st, p.id, day)}</span>
-                {byOther && <span className="mate-by">عدّله {firstName(byOther)}</span>}
-              </button>
-            )
-          })}
+    <div className={`mate ${kind}`}>
+      <button className="mate-art-wrap" onClick={() => canEdit && onPick(p)} disabled={!canEdit}>
+        {Icon ? <Icon {...lookOf(p)} className="mate-art" /> : <AlarmIcon className="mate-art alarm" />}
+        <span className={`mate-badge ${kind}`}>{kind === 'none' ? '⏰' : STATUS[kind].emoji}</span>
+      </button>
+      <span className="mate-name">{p.full_name}</span>
+      <span className="mate-line">{lineFor(st, p.id, day)}</span>
+      {byOther && <span className="mate-by">عدّله {firstName(byOther)}</span>}
+      {st && (
+        <div className="reacts">
+          {counts.map(([e, n]) => (
+            <button key={e} className={`react ${mine === e ? 'mine' : ''}`} onClick={() => onReact(p.id, e)}>{e} {n}</button>
+          ))}
+          <button className={`react add ${open ? 'open' : ''}`} onClick={() => setOpen(o => !o)} aria-label="ريأكشن">{open ? '×' : '🙂+'}</button>
+          {open && (
+            <div className="react-pop" onMouseLeave={() => setOpen(false)}>
+              {REACTIONS.map(e => (
+                <button key={e} className={mine === e ? 'mine' : ''} onClick={() => { onReact(p.id, e); setOpen(false) }}>{e}</button>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>
