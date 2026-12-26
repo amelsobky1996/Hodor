@@ -8,6 +8,7 @@ import Install from './Install'
 import Report from './Report'
 import MyWeek from './MyWeek'
 import { NavIcon } from './Nav'
+import Weekend, { isWeekend } from './Weekend'
 import { addDays } from './dates'
 import { nextWorkday, titlesRange, weekTitles, streaks, TITLES } from './fun'
 import { play, isMuted, setMuted } from './sounds'
@@ -136,6 +137,7 @@ function Main({ userId }) {
   const [myRows, setMyRows] = useState([])
   const [muted, setMutedState] = useState(isMuted())
   const tomorrow = nextWorkday(day)
+  const weekend = isWeekend(day)
   const range = titlesRange(day)
 
   const load = useCallback(async () => {
@@ -286,14 +288,15 @@ function Main({ userId }) {
           </div>
           <div className="top-actions">
             <button className="icon-ghost bordered" onClick={toggleMute} aria-label={muted ? 'تشغيل الصوت' : 'كتم الصوت'} title={muted ? 'تشغيل الصوت' : 'كتم الصوت'}><NavIcon name={muted ? 'mute' : 'sound'} /></button>
-            {tab === 'today' && !statuses[userId] && (
+            {tab === 'today' && !weekend && !statuses[userId] && (
               <button className="btn primary" onClick={() => document.querySelector('.status-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>＋ سجّل حضورك</button>
             )}
             <button className="icon-ghost bordered only-mobile" onClick={() => supabase.auth.signOut()} aria-label="خروج"><NavIcon name="logout" /></button>
           </div>
         </header>
         <div className="content">
-      {tab === 'today' && (
+      {tab === 'today' && weekend && <Weekend me={me} userId={userId} day={day} />}
+      {tab === 'today' && !weekend && (
         <Today me={me} userId={userId} people={people} statuses={statuses} reactions={reactions} day={day}
           pokes={pokes} comments={comments} birthdays={birthdays} schedule={schedule} tomorrow={tomorrow} tomorrowRows={tomorrowRows}
           weekRows={weekRows} range={range} myRows={myRows}

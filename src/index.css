@@ -532,3 +532,24 @@ h1, h2, .stat-card b, .stat b, .streak-card b { font-weight: 900; }
   .tabs.mobile button.on .tab-ico svg { stroke-width: 2.2; }
   .content { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
 }
+
+/* ---------- weekend: app closed ---------- */
+.weekend .closed-card { position: relative; margin-top: -56px; text-align: center; display: grid; justify-items: center; gap: 10px; padding: 26px 20px 22px; overflow: hidden; }
+.closed-sign { position: absolute; top: 16px; inset-inline-start: 16px; transform: rotate(-8deg); background: #ffd84d; color: #3a2a00; font-weight: 900; font-size: 13px; padding: 5px 12px; border-radius: 8px; box-shadow: 0 4px 0 #d9a800; animation: swing 3s ease-in-out infinite; transform-origin: top center; }
+.closed-sign span { margin-inline-end: 4px; }
+@keyframes swing { 50% { transform: rotate(6deg); } }
+.closed-art { position: relative; width: min(320px, 90%); margin-top: 18px; }
+.closed-main { width: 100%; height: auto; border-radius: 24px; background: var(--home-bg); }
+.closed-side { position: absolute; width: 42%; height: auto; bottom: -12px; inset-inline-start: -14px; border-radius: 18px; background: var(--leave-bg); border: 4px solid #fff; box-shadow: var(--shadow); transform: rotate(-6deg); animation: bob 3s ease-in-out infinite; }
+.closed-card h2 { font-size: 24px; margin-top: 14px; }
+.closed-line { margin: 0; color: #42526a; font-size: 16px; min-height: 48px; animation: fade .35s ease-out; }
+.closed-dice { border-radius: 999px; }
+.closed-count { display: flex; align-items: center; gap: 12px; margin-top: 6px; padding: 10px 18px; border-radius: 16px; background: linear-gradient(160deg, var(--navy), #1d5fa8); color: #fff; }
+.closed-count b { font-size: 30px; line-height: 1; }
+.closed-count span { font-size: 14px; color: #cfe0f5; text-align: start; }
+.rules-card { margin-top: 18px; }
+.rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.rule { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; font-weight: 700; font-size: 14px; }
+.rule.yes { background: var(--leave-bg); color: #0f6b4a; }
+.rule.no { background: var(--red-bg); color: #a32f2f; text-decoration: line-through; text-decoration-color: rgba(163, 47, 47, .5); }
+@media (max-width: 860px) { .rules { grid-template-columns: 1fr 1fr; } .closed-card h2 { font-size: 21px; } }
