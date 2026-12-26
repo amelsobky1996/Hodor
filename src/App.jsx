@@ -42,6 +42,15 @@ function lineFor(st, id, day) {
   return st.note || stableLine(MOODS[st.location], id + day)
 }
 
+const STAT_LABEL = {
+  home: ['من البيت', 'تحت البطانية 🛌', 'البطانية زعلانة'],
+  office: ['من المكتب', 'مع التكييف ❄️', 'التكييف لوحده 🥶'],
+  outside: ['من برة', 'على واي فاي حد تاني', 'محدش بيلف'],
+  leave: ['إجازة', 'ماحدش يكلمهم 🏖️', 'كله شغال 💪'],
+  none: ['لسه ماسجلوش', 'نايمين غالبًا 😴', 'الكل صاحي! 🎉'],
+}
+const CHOICE_TAG = { home: 'بالبيجامة 🩳', office: 'بالبنطلون 👖', outside: 'شنطة ولابتوب', leave: 'تليفوني مقفول' }
+
 export default function App() {
   const [session, setSession] = useState(undefined)
 
@@ -507,19 +516,10 @@ function Today({ me, userId, people, statuses, reactions, day, pokes, comments, 
         </section>
       ) : null}
 
-      <section className="stat-row">
-        {[...ORDER, 'none'].map(k => (
-          <button key={k} className={`stat-card ${k} ${filter === k ? 'on' : ''}`} onClick={() => setFilter(filter === k ? 'all' : k)}>
-            <span className={`tile-ico ${k}`}>{k === 'none' ? '⏰' : STATUS[k].emoji}</span>
-            <div><b>{groups[k].length}</b><small>{{ home: 'من البيت', office: 'من المكتب', outside: 'من برة', leave: 'إجازة', none: 'لسه ماسجلوش' }[k]}</small></div>
-          </button>
-        ))}
-      </section>
-
       <div className="today-grid">
         <section className="card status-card">
           <div className="card-head">
-            <h2><NavIcon name="pulse" /> {mine ? 'حالتك النهاردة' : 'شغال منين النهاردة؟'}</h2>
+            <h2><NavIcon name="pulse" /> {mine ? 'حالتك النهاردة' : 'شغال منين النهاردة؟ 🤔'}</h2>
             {mine ? <span className={`chip ${mine.location}`}>{STATUS[mine.location].emoji} {STATUS[mine.location].short}</span> : <span className="chip warn">لسه ماسجلتش</span>}
           </div>
 
@@ -537,6 +537,7 @@ function Today({ me, userId, people, statuses, reactions, day, pokes, comments, 
               </div>
             </div>
           )}
+          {!mine && <p className="status-hint">اختار بسرعة قبل ما المدير يسأل 👀</p>}
           {!mine && streak.broken && <p className="streak-note">💔 السلسلة اتكسرت امبارح… ابدأ من جديد النهاردة</p>}
           {!mine && streak.current > 1 && <p className="streak-note">🔥 عندك {streak.current} أيام ورا بعض… ماتكسرهاش!</p>}
 
@@ -548,6 +549,7 @@ function Today({ me, userId, people, statuses, reactions, day, pokes, comments, 
                   {mine?.location === k && <span className="check">✓</span>}
                   <Icon {...myLooks} female={female} className="choice-art" />
                   <span className="choice-label">{STATUS[k].label}</span>
+                  <span className="choice-tag">{CHOICE_TAG[k]}</span>
                 </button>
               )
             })}
@@ -593,6 +595,15 @@ function Today({ me, userId, people, statuses, reactions, day, pokes, comments, 
           </section>
         </aside>
       </div>
+
+      <section className="stat-row">
+        {[...ORDER, 'none'].map(k => (
+          <button key={k} className={`stat-card ${k} ${filter === k ? 'on' : ''}`} onClick={() => setFilter(filter === k ? 'all' : k)}>
+            <span className={`tile-ico ${k}`}>{k === 'none' ? '⏰' : STATUS[k].emoji}</span>
+            <div><b>{groups[k].length}</b><small>{STAT_LABEL[k][0]}</small><em>{STAT_LABEL[k][groups[k].length ? 1 : 2]}</em></div>
+          </button>
+        ))}
+      </section>
 
       <section className="card board">
         <div className="card-head">
