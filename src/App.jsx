@@ -7,6 +7,9 @@ import Brand from './Brand'
 import Install from './Install'
 import Report from './Report'
 import MyWeek from './MyWeek'
+import { addDays } from './dates'
+import { nextWorkday, titlesRange, weekTitles, streaks, TITLES } from './fun'
+import { play, isMuted, setMuted } from './sounds'
 
 const ORDER = ['home', 'office', 'outside', 'leave']
 const REACTIONS = ['😂', '👍', '😴', '🔥', '🫵', '🙏']
@@ -115,28 +118,55 @@ function Main({ userId }) {
   const [toast, setToast] = useState('')
   const [burst, setBurst] = useState(null)
   const [reactions, setReactions] = useState([])
+  const [pokes, setPokes] = useState([])
+  const [comments, setComments] = useState([])
+  const [birthdays, setBirthdays] = useState({})
+  const [schedule, setSchedule] = useState([])
+  const [tomorrowRows, setTomorrowRows] = useState([])
+  const [weekRows, setWeekRows] = useState([])
+  const [myRows, setMyRows] = useState([])
+  const [muted, setMutedState] = useState(isMuted())
+  const tomorrow = nextWorkday(day)
+  const range = titlesRange(day)
 
   const load = useCallback(async () => {
-    const [p, s, r, e, v] = await Promise.all([
+    const [p, s, r, e, v, pk, cm, bd, sc, tm, wk, my] = await Promise.all([
       supabase.from('profiles').select('id,username,full_name,job_title,gender,is_admin,active').eq('active', true).order('full_name'),
-      supabase.from('hodor_status').select('user_id,location,note,updated_by,updated_at').eq('day', day),
+      supabase.from('hodor_status').select('user_id,location,note,updated_by,updated_at,created_at').eq('day', day),
       supabase.from('hodor_reactions').select('target_id,user_id,emoji').eq('day', day),
       supabase.from('hodor_editors').select('user_id'),
       supabase.from('hodor_report_viewers').select('user_id'),
+      supabase.from('hodor_pokes').select('from_id,to_id,seen_at').eq('day', day),
+      supabase.from('hodor_comments').select('id,target_id,user_id,body,created_at').eq('day', day).order('created_at'),
+      supabase.from('hodor_birthdays').select('user_id,month,dom'),
+      supabase.from('hodor_schedule').select('user_id,weekday,location'),
+      supabase.from('hodor_status').select('user_id,location').eq('day', tomorrow),
+      supabase.from('hodor_status').select('user_id,day,location').gte('day', range.from).lte('day', range.to),
+      supabase.from('hodor_status').select('day').eq('user_id', userId).gte('day', addDays(day, -120)),
     ])
+    if (pk.data) setPokes(pk.data)
+    if (cm.data) setComments(cm.data)
+    if (bd.data) setBirthdays(Object.fromEntries(bd.data.map(x => [x.user_id, x])))
+    if (sc.data) setSchedule(sc.data)
+    if (tm.data) setTomorrowRows(tm.data)
+    if (wk.data) setWeekRows(wk.data)
+    if (my.data) setMyRows(my.data)
     if (p.data) { setPeople(p.data); setMe(p.data.find(x => x.id === userId) || null) }
     if (s.data) setStatuses(Object.fromEntries(s.data.map(x => [x.user_id, x])))
     if (r.data) setReactions(r.data)
     if (e.data) setEditors(e.data.map(x => x.user_id))
     if (v.data) setViewers(v.data.map(x => x.user_id))
-  }, [day, userId])
+  }, [day, userId, tomorrow, range.from, range.to])
 
-  useEffect(() => { load() }, [load])
+  // Fill in today's planned statuses (the daily job also does this at 6 AM), then load.
+  useEffect(() => { supabase.rpc('hodor_apply_schedule').then(() => load(), () => load()) }, [load])
 
   useEffect(() => {
     const ch = supabase.channel('hodor-live')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'hodor_status' }, () => load())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'hodor_reactions' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'hodor_pokes' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'hodor_comments' }, () => load())
       .subscribe()
     const t = setInterval(() => setDay(cairoToday()), 60_000)
     return () => { supabase.removeChannel(ch); clearInterval(t) }
@@ -162,10 +192,40 @@ function Main({ userId }) {
     const { error } = await supabase.from('hodor_status').upsert({ user_id: uid, day, location, note }, { onConflict: 'user_id,day' })
     if (error) { flash('حصلت مشكلة، جرّب تاني'); load(); return }
     if (uid === userId) {
+      play('ding')
       setBurst({ emoji: STATUS[location].emoji, key: Date.now() })
+      if (pokes.some(x => x.to_id === userId && !x.seen_at)) supabase.from('hodor_pokes').update({ seen_at: new Date().toISOString() }).eq('day', day).eq('to_id', userId).then(() => {})
       flash(location === 'outside' ? `ربنا معاك في ${note} 🧳` : `${STATUS[location].emoji} ${note}`)
     } else flash('اتعدل ✔')
   }
+
+  async function poke(toId) {
+    play('poke')
+    setPokes(ps => [...ps, { from_id: userId, to_id: toId, seen_at: null }])
+    const { error } = await supabase.from('hodor_pokes').insert({ day, to_id: toId })
+    if (error && error.code !== '23505') { flash('النكزة ماوصلتش 😅'); load(); return }
+    const p = people.find(x => x.id === toId)
+    flash(`نكزت ${firstName(p?.full_name)} 👉 هيصحى دلوقتي`)
+  }
+
+  async function dismissPokes() {
+    setPokes(ps => ps.map(x => x.to_id === userId ? { ...x, seen_at: 'now' } : x))
+    await supabase.from('hodor_pokes').update({ seen_at: new Date().toISOString() }).eq('day', day).eq('to_id', userId)
+  }
+
+  async function addComment(targetId, body) {
+    const { data, error } = await supabase.from('hodor_comments').insert({ day, target_id: targetId, body }).select('id,target_id,user_id,body,created_at').single()
+    if (error) { flash('الكومنت ماوصلش، جرّب تاني'); return false }
+    setComments(cs => [...cs.filter(c => c.id !== data.id), data])
+    return true
+  }
+
+  async function deleteComment(id) {
+    setComments(cs => cs.filter(c => c.id !== id))
+    await supabase.from('hodor_comments').delete().eq('id', id)
+  }
+
+  function toggleMute() { const m = !muted; setMuted(m); setMutedState(m); if (!m) play('ding') }
 
   // One reaction per person per teammate per day; tapping the same one again removes it.
   async function react(targetId, emoji) {
@@ -198,6 +258,7 @@ function Main({ userId }) {
           ))}
         </nav>
         <div className="me-chip">
+          <button className="mute" onClick={toggleMute} aria-label={muted ? 'تشغيل الصوت' : 'كتم الصوت'} title={muted ? 'تشغيل الصوت' : 'كتم الصوت'}>{muted ? '🔇' : '🔊'}</button>
           <span className="avatar sm">{(me?.full_name || '?').trim()[0]}</span>
           <button className="link" onClick={() => supabase.auth.signOut()}>خروج</button>
         </div>
@@ -205,10 +266,13 @@ function Main({ userId }) {
 
       {tab === 'today' && (
         <Today me={me} userId={userId} people={people} statuses={statuses} reactions={reactions} day={day}
+          pokes={pokes} comments={comments} birthdays={birthdays} schedule={schedule} tomorrow={tomorrow} tomorrowRows={tomorrowRows}
+          weekRows={weekRows} range={range} myRows={myRows}
+          onPoke={poke} onDismissPokes={dismissPokes} onComment={addComment} onDeleteComment={deleteComment}
           canEditOthers={canEditOthers} onChoose={choose} onPick={setEditing} onReact={react}
           onShuffle={() => { const st = statuses[userId]; if (st && st.location !== 'outside') save(userId, st.location, randomFrom(MOODS[st.location].filter(m => m !== st.note))) }} />
       )}
-      {tab === 'mine' && <MyWeek userId={userId} look={lookOf(me || { id: userId })} />}
+      {tab === 'mine' && <MyWeek userId={userId} me={me} look={lookOf(me || { id: userId })} birthday={birthdays[userId]} onChanged={load} flash={flash} />}
       {tab === 'report' && canReport && <Report people={people} />}
       {tab === 'admin' && isAdmin && (
         <Admin me={me} people={people} editors={editors} viewers={viewers} onChanged={load} flash={flash} />
@@ -341,7 +405,8 @@ function OutsidePrompt({ asking, onClose, onSave }) {
   )
 }
 
-function Today({ me, userId, people, statuses, reactions, day, canEditOthers, onChoose, onPick, onShuffle, onReact }) {
+function Today({ me, userId, people, statuses, reactions, day, pokes, comments, birthdays, schedule, tomorrow, tomorrowRows, weekRows, range, myRows,
+  canEditOthers, onChoose, onPick, onShuffle, onReact, onPoke, onDismissPokes, onComment, onDeleteComment }) {
   const [filter, setFilter] = useState('all')
   const groups = useMemo(() => {
     const g = { home: [], office: [], outside: [], leave: [], none: [] }
@@ -356,9 +421,55 @@ function Today({ me, userId, people, statuses, reactions, day, canEditOthers, on
   const ticker = people.filter(p => statuses[p.id])
   const [quip, setQuip] = useState(() => quipOfDay(day))
 
+  // Who checked in first today (earliest created_at among self check-ins).
+  const firstId = useMemo(() => {
+    let best = null
+    for (const s of Object.values(statuses)) if (s.created_at && (!best || s.created_at < best.created_at)) best = s
+    return best?.user_id
+  }, [statuses])
+
+  // Birthdays today (Cairo date).
+  const [, mm, dd] = day.split('-').map(Number)
+  const bdayIds = people.filter(p => birthdays[p.id]?.month === mm && birthdays[p.id]?.dom === dd).map(p => p.id)
+
+  const pokedBy = pokes.filter(x => x.to_id === userId && !x.seen_at).map(x => firstName(nameOf(x.from_id))).filter(Boolean)
+  const myPokes = new Set(pokes.filter(x => x.from_id === userId).map(x => x.to_id))
+
+  const titles = useMemo(() => weekTitles(people, weekRows, range, day), [people, weekRows, range, day])
+  const titleOf = id => TITLES.filter(t => titles[t.key]?.person.id === id)
+  const streak = useMemo(() => streaks(myRows, day), [myRows, day])
+
+  // Tomorrow at the office: explicit plans, plus weekly schedules where nothing explicit exists.
+  const tomorrowOffice = useMemo(() => {
+    const explicit = Object.fromEntries(tomorrowRows.map(r => [r.user_id, r.location]))
+    const wd = new Date(`${tomorrow}T00:00:00Z`).getUTCDay()
+    for (const s of schedule) if (s.weekday === wd && !explicit[s.user_id]) explicit[s.user_id] = s.location
+    return people.filter(p => explicit[p.id] === 'office')
+  }, [tomorrowRows, schedule, tomorrow, people])
+  const tomorrowName = new Intl.DateTimeFormat('ar-EG', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${tomorrow}T00:00:00Z`))
+
   return (
     <main className="page">
       <Install />
+
+      {pokedBy.length > 0 && !mine && (
+        <div className="poke-banner">
+          <span className="poke-finger">👉</span>
+          <div><b>{pokedBy.join(' و ')} {pokedBy.length > 1 ? 'بينكزوك' : 'بينكزك'}!</b><span>سجّل حضورك يا نايم 😴</span></div>
+          <button className="link" onClick={onDismissPokes}>سيبوني ✋</button>
+        </div>
+      )}
+
+      {bdayIds.length > 0 && (
+        <div className="bday-banner">
+          <span className="bday-cake">🎂</span>
+          <div>
+            {bdayIds.includes(userId)
+              ? <><b>كل سنة وأنت طيب يا {firstName(me?.full_name)}! 🎉</b><span>النهاردة يومك… ولو اشتغلت من السرير محدش هيقولك حاجة</span></>
+              : <><b>النهاردة عيد ميلاد {bdayIds.map(id => firstName(nameOf(id))).join(' و ')} 🎉</b><span>ماتنساش تقول كل سنة وانت طيب… وتسأل عن التورتة 🍰</span></>}
+          </div>
+        </div>
+      )}
 
       <section className="hero">
         <div className="hero-text">
@@ -377,9 +488,10 @@ function Today({ me, userId, people, statuses, reactions, day, canEditOthers, on
         <section className={`my-status ${mine.location}`}>
           <div className="ms-art">{(() => { const I = ICONS[mine.location]; return <I {...myLooks} female={female} /> })()}</div>
           <div className="ms-text">
-            <small>حالتك النهاردة</small>
+            <small>حالتك النهاردة {firstId === userId && <span className="crown-chip">🐓 أول واحد صحي!</span>}</small>
             <b className="display">{STATUS[mine.location].emoji} {STATUS[mine.location].label}</b>
             <span>{lineFor(mine, userId, day)}</span>
+            {streak.current > 1 && <span className="streak">🔥 {streak.current} أيام ورا بعض{streak.current >= streak.best && streak.best > 2 ? ' · رقم قياسي!' : ''}</span>}
           </div>
           <div className="ms-actions">
             {mine.location !== 'outside' && <button className="btn soft small" onClick={onShuffle}>🎲 حالة تانية</button>}
@@ -387,6 +499,8 @@ function Today({ me, userId, people, statuses, reactions, day, canEditOthers, on
           </div>
         </section>
       )}
+      {!mine && streak.broken && <p className="streak-broken">💔 السلسلة اتكسرت امبارح… ابدأ من جديد النهاردة</p>}
+      {!mine && streak.current > 1 && <p className="streak-broken">🔥 عندك {streak.current} أيام ورا بعض… ماتكسرهاش!</p>}
 
       <section className="choices">
         {ORDER.map((k, i) => {
@@ -412,10 +526,43 @@ function Today({ me, userId, people, statuses, reactions, day, canEditOthers, on
         </div>
       )}
 
+      {Object.keys(titles).length > 0 && (
+        <section className="titles">
+          <div className="board-head">
+            <h2 className="display">ألقاب الأسبوع 🏆</h2>
+            <span className="muted small">{range.label}</span>
+          </div>
+          <div className="title-grid">
+            {TITLES.map(t => titles[t.key] && (
+              <div key={t.key} className={`title-card ${t.key}`}>
+                <span className="title-emoji">{t.emoji}</span>
+                <small>{t.name}</small>
+                <b className="display">{firstName(titles[t.key].person.full_name)}</b>
+                <span className="muted small">{titles[t.key].count} {t.unit}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="tomorrow">
+        <div className="board-head">
+          <h2 className="display">مين في المكتب {tomorrowName}؟ 👀</h2>
+          <span className="muted small">من خطط الناس وجداولهم الثابتة</span>
+        </div>
+        {tomorrowOffice.length ? (
+          <div className="tomorrow-list">
+            {tomorrowOffice.map(p => (
+              <span key={p.id} className="tomorrow-chip"><DeskIcon {...lookOf(p)} /><b>{firstName(p.full_name)}</b></span>
+            ))}
+          </div>
+        ) : <p className="muted small">لسه محدش قال إنه جاي… المكتب هيبقى فاضي والتكييف لوحده 🥶 (تقدر تحط جدولك من «أسبوعي»)</p>}
+      </section>
+
       <section className="board">
         <div className="board-head">
           <h2 className="display">التيم فين النهاردة؟</h2>
-          {canEditOthers && <span className="muted small">دوس على أي حد عشان تعدّل مكانه ✏️</span>}
+          <span className="muted small">دوس على أي شخصية عشان تنكزها 👆{canEditOthers ? ' · ✏️ للتعديل' : ''}</span>
         </div>
 
         <div className="stat-tiles">
@@ -431,7 +578,10 @@ function Today({ me, userId, people, statuses, reactions, day, canEditOthers, on
         </div>
 
         {[...ORDER, 'none'].map(k => (filter === 'all' || filter === k) && (groups[k].length > 0 || filter === k) && (
-          <Zone key={k} kind={k} people={groups[k]} day={day} statuses={statuses} reactions={reactions} me={userId} canEdit={canEditOthers} onPick={onPick} onReact={onReact} nameOf={nameOf} />
+          <Zone key={k} kind={k} people={groups[k]} day={day} statuses={statuses} reactions={reactions} me={userId}
+            comments={comments} firstId={firstId} bdayIds={bdayIds} titleOf={titleOf} myPokes={myPokes}
+            onPoke={onPoke} onComment={onComment} onDeleteComment={onDeleteComment}
+            canEdit={canEditOthers} onPick={onPick} onReact={onReact} nameOf={nameOf} />
         ))}
       </section>
     </main>
@@ -450,7 +600,7 @@ const ZONE_EMPTY = {
   outside: 'محدش برة، الحمد لله 🙏', leave: 'محدش في إجازة، الكل شغال 💪', none: '',
 }
 
-function Zone({ kind, people, day, statuses, reactions, me, canEdit, onPick, onReact, nameOf }) {
+function Zone({ kind, people, ...rest }) {
   const [emoji, title] = ZONE_TITLE[kind]
   return (
     <div className={`zone ${kind}`}>
@@ -459,37 +609,54 @@ function Zone({ kind, people, day, statuses, reactions, me, canEdit, onPick, onR
         <div className="zone-empty">{ZONE_EMPTY[kind]}</div>
       ) : (
         <div className="grid">
-          {people.map((p, i) => (
-            <Mate key={p.id} p={p} i={i} kind={kind} st={statuses[p.id]} day={day} me={me}
-              reactions={reactions.filter(r => r.target_id === p.id)} canEdit={canEdit} onPick={onPick} onReact={onReact} nameOf={nameOf} />
-          ))}
+          {people.map((p, i) => <Mate key={p.id} p={p} i={i} kind={kind} {...rest} />)}
         </div>
       )}
     </div>
   )
 }
 
-function Mate({ p, i, kind, st, day, me, reactions, canEdit, onPick, onReact, nameOf }) {
+function Mate({ p, i, kind, day, statuses, me, reactions, comments, firstId, bdayIds, titleOf, myPokes, onPoke, onComment, onDeleteComment, canEdit, onPick, onReact, nameOf }) {
+  const st = statuses[p.id]
   const [open, setOpen] = useState(false)
+  const [talk, setTalk] = useState(false)
+  const [text, setText] = useState('')
   const [shout, setShout] = useState(null)
   const timer = useRef(null)
   useEffect(() => () => clearTimeout(timer.current), [])
   const Icon = ICONS[kind]
   const byOther = st?.updated_by && st.updated_by !== p.id ? nameOf(st.updated_by) : null
-  const counts = REACTIONS.map(e => [e, reactions.filter(r => r.emoji === e).length]).filter(([, n]) => n)
-  const mineR = reactions.find(r => r.user_id === me)?.emoji
+  const mineReacts = reactions.filter(r => r.target_id === p.id)
+  const counts = REACTIONS.map(e => [e, mineReacts.filter(r => r.emoji === e).length]).filter(([, n]) => n)
+  const mineR = mineReacts.find(r => r.user_id === me)?.emoji
+  const notes = comments.filter(c => c.target_id === p.id)
+  const isBday = bdayIds.includes(p.id)
+  const titles = titleOf(p.id)
 
-  // Poke the character: it jumps and yells something.
+  // Poke the character: it jumps, makes a noise and yells something.
   function poke() {
     clearTimeout(timer.current)
+    play(kind)
     setShout({ text: randomFrom(SHOUTS[kind]), key: Date.now() })
     timer.current = setTimeout(() => setShout(null), 1800)
   }
 
+  async function send(e) {
+    e.preventDefault()
+    const body = text.trim()
+    if (!body) return
+    if (await onComment(p.id, body)) setText('')
+  }
+
   return (
-    <div className={`mate ${shout ? 'poked' : ''}`} style={{ '--tilt': `${((i * 37) % 5) - 2}deg` }}>
+    <div className={`mate ${shout ? 'poked' : ''} ${isBday ? 'bday' : ''}`} style={{ '--tilt': `${((i * 37) % 5) - 2}deg` }}>
       <span className="tape" />
       {canEdit && <button className="mate-edit" onClick={() => onPick(p)} aria-label="تعديل">✏️</button>}
+      <div className="mate-flags">
+        {firstId === p.id && <span title="أول واحد سجّل النهاردة">🐓</span>}
+        {isBday && <span title="عيد ميلاده النهاردة">🎂</span>}
+        {titles.map(t => <span key={t.key} title={t.name}>{t.emoji}</span>)}
+      </div>
       {shout && <span key={shout.key} className="shout">{shout.text}</span>}
       <button className="mate-art-wrap" onClick={poke} aria-label="نكزة">
         {Icon ? <Icon {...lookOf(p)} className="mate-art" /> : <AlarmIcon className="mate-art alarm" />}
@@ -497,12 +664,20 @@ function Mate({ p, i, kind, st, day, me, reactions, canEdit, onPick, onReact, na
       <span className="mate-name">{p.full_name}</span>
       <span className="mate-line">{lineFor(st, p.id, day)}</span>
       {byOther && <span className="mate-by">عدّله {firstName(byOther)}</span>}
+
+      {!st && p.id !== me && (
+        <button className="poke-btn" disabled={myPokes.has(p.id)} onClick={() => onPoke(p.id)}>
+          {myPokes.has(p.id) ? 'نكزته خلاص ✔' : '👉 انكزه'}
+        </button>
+      )}
+
       {st && (
         <div className="reacts">
           {counts.map(([e, n]) => (
             <button key={e} className={`react ${mineR === e ? 'mine' : ''}`} onClick={() => onReact(p.id, e)}>{e} {n}</button>
           ))}
           <button className={`react add ${open ? 'open' : ''}`} onClick={() => setOpen(o => !o)} aria-label="ريأكشن">{open ? '×' : '🙂+'}</button>
+          <button className={`react talk ${talk ? 'open' : ''}`} onClick={() => setTalk(o => !o)} aria-label="كومنت">💬{notes.length ? ` ${notes.length}` : ''}</button>
           {open && (
             <div className="react-pop" onMouseLeave={() => setOpen(false)}>
               {REACTIONS.map(e => (
@@ -511,6 +686,24 @@ function Mate({ p, i, kind, st, day, me, reactions, canEdit, onPick, onReact, na
             </div>
           )}
         </div>
+      )}
+
+      {st && talk && (
+        <div className="comments">
+          {notes.slice(-4).map(c => (
+            <div key={c.id} className="comment">
+              <b>{firstName(nameOf(c.user_id))}:</b> {c.body}
+              {c.user_id === me && <button className="comment-x" onClick={() => onDeleteComment(c.id)} aria-label="مسح">×</button>}
+            </div>
+          ))}
+          <form onSubmit={send} className="comment-form">
+            <input value={text} onChange={e => setText(e.target.value)} maxLength={80} placeholder="قول حاجة…" />
+            <button disabled={!text.trim()}>➤</button>
+          </form>
+        </div>
+      )}
+      {st && !talk && notes.length > 0 && (
+        <button className="comment-peek" onClick={() => setTalk(true)}><b>{firstName(nameOf(notes[notes.length - 1].user_id))}:</b> {notes[notes.length - 1].body}</button>
       )}
     </div>
   )
