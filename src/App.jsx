@@ -7,6 +7,7 @@ import Brand from './Brand'
 import Install from './Install'
 import Report from './Report'
 import MyWeek from './MyWeek'
+import { NavIcon } from './Nav'
 import { addDays } from './dates'
 import { nextWorkday, titlesRange, weekTitles, streaks, TITLES } from './fun'
 import { play, isMuted, setMuted } from './sounds'
@@ -52,7 +53,6 @@ export default function App() {
 
   return (
     <>
-      <Aurora />
       {session === undefined
         ? <div className="splash"><Brand size="sm" /></div>
         : session ? <Main userId={session.user.id} /> : <Login />}
@@ -239,31 +239,51 @@ function Main({ userId }) {
   }
 
   const tabs = [
-    { id: 'today', label: 'النهاردة', icon: '☀️' },
-    { id: 'mine', label: 'أسبوعي', icon: '🗓️' },
-    canReport && { id: 'report', label: 'تقرير التيم', icon: '📊' },
-    isAdmin && { id: 'admin', label: 'الإدارة', icon: '⚙️' },
+    { id: 'today', label: 'النهاردة', group: 'me' },
+    { id: 'mine', label: 'أسبوعي', group: 'me' },
+    canReport && { id: 'report', label: 'تقرير التيم', group: 'team' },
+    isAdmin && { id: 'admin', label: 'الإدارة', group: 'team' },
   ].filter(Boolean)
 
   return (
-    <div className="app has-tabs">
-      <header className="topbar">
-        <div className="top-brand">
+    <div className="shell">
+      <aside className="sidebar">
+        <div className="side-brand">
           <img src="/logo.png" alt="" className="logo-poke" onClick={e => { e.currentTarget.classList.remove('poked'); void e.currentTarget.offsetWidth; e.currentTarget.classList.add('poked'); flash(randomFrom(['هجيبك هجيبك 🫵', 'إنت بتدوس عليّا ليه؟ 😳', 'سجّل حضورك الأول 😤', 'بطّل لعب واشتغل 😂'])) }} />
-          <span>ibnsina <b>attend</b></span>
+          <div><b>ibnsina <span>attend</span></b><small>حاضر! من البيت أو المكتب</small></div>
         </div>
-        <nav className="tabs desktop">
-          {tabs.map(t => (
-            <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>{t.icon} {t.label}</button>
+        <nav className="side-nav">
+          <small className="side-label">يومي</small>
+          {tabs.filter(t => t.group === 'me').map(t => (
+            <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}><NavIcon name={t.id} /><span>{t.label}</span></button>
+          ))}
+          {tabs.some(t => t.group === 'team') && <small className="side-label">الفريق</small>}
+          {tabs.filter(t => t.group === 'team').map(t => (
+            <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}><NavIcon name={t.id} /><span>{t.label}</span></button>
           ))}
         </nav>
-        <div className="me-chip">
-          <button className="mute" onClick={toggleMute} aria-label={muted ? 'تشغيل الصوت' : 'كتم الصوت'} title={muted ? 'تشغيل الصوت' : 'كتم الصوت'}>{muted ? '🔇' : '🔊'}</button>
-          <span className="avatar sm">{(me?.full_name || '?').trim()[0]}</span>
-          <button className="link" onClick={() => supabase.auth.signOut()}>خروج</button>
+        <div className="side-user">
+          <span className="avatar">{(me?.full_name || '?').trim()[0]}</span>
+          <div><b dir="auto">{me?.full_name || '…'}</b><small dir="ltr">@{me?.username}</small></div>
+          <button className="icon-ghost" onClick={() => supabase.auth.signOut()} title="خروج" aria-label="خروج"><NavIcon name="logout" /></button>
         </div>
-      </header>
+      </aside>
 
+      <div className="main">
+        <header className="topbar">
+          <div className="top-title">
+            <img src="/logo.png" alt="" className="top-logo" />
+            <h1>{tabs.find(t => t.id === tab)?.label}</h1>
+          </div>
+          <div className="top-actions">
+            <button className="icon-ghost bordered" onClick={toggleMute} aria-label={muted ? 'تشغيل الصوت' : 'كتم الصوت'} title={muted ? 'تشغيل الصوت' : 'كتم الصوت'}><NavIcon name={muted ? 'mute' : 'sound'} /></button>
+            {tab === 'today' && !statuses[userId] && (
+              <button className="btn primary" onClick={() => document.querySelector('.status-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>＋ سجّل حضورك</button>
+            )}
+            <button className="icon-ghost bordered only-mobile" onClick={() => supabase.auth.signOut()} aria-label="خروج"><NavIcon name="logout" /></button>
+          </div>
+        </header>
+        <div className="content">
       {tab === 'today' && (
         <Today me={me} userId={userId} people={people} statuses={statuses} reactions={reactions} day={day}
           pokes={pokes} comments={comments} birthdays={birthdays} schedule={schedule} tomorrow={tomorrow} tomorrowRows={tomorrowRows}
@@ -277,6 +297,9 @@ function Main({ userId }) {
       {tab === 'admin' && isAdmin && (
         <Admin me={me} people={people} editors={editors} viewers={viewers} birthdays={birthdays} onChanged={load} flash={flash} />
       )}
+
+        </div>
+      </div>
 
       <nav className="tabs mobile">
         {tabs.map(t => (
@@ -448,135 +471,142 @@ function Today({ me, userId, people, statuses, reactions, day, pokes, comments, 
   }, [tomorrowRows, schedule, tomorrow, people])
   const tomorrowName = new Intl.DateTimeFormat('ar-EG', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${tomorrow}T00:00:00Z`))
 
+  const summary = mine
+    ? `مسجّل ${STATUS[mine.location].label}${groups.none.length ? ` · ${groups.none.length} من التيم لسه ماسجلوش` : ' · التيم كله سجّل 🎉'}`
+    : `لسه ماسجلتش النهاردة… ${people.length - groups.none.length} من ${people.length} سجّلوا قبلك`
+
   return (
-    <main className="page">
+    <main className="page today">
       <Install />
 
-      {pokedBy.length > 0 && !mine && (
-        <div className="poke-banner">
-          <span className="poke-finger">👉</span>
-          <div><b>{pokedBy.join(' و ')} {pokedBy.length > 1 ? 'بينكزوك' : 'بينكزك'}!</b><span>سجّل حضورك يا نايم 😴</span></div>
-          <button className="link" onClick={onDismissPokes}>سيبوني ✋</button>
+      <section className="greet">
+        <div>
+          <h1>{greeting()}، {firstName(me?.full_name) || '…'} <span className="wave">👋</span></h1>
+          <p>{summary}</p>
         </div>
-      )}
-
-      {bdayIds.length > 0 && (
-        <div className="bday-banner">
-          <span className="bday-cake">🎂</span>
-          <div>
-            {bdayIds.includes(userId)
-              ? <><b>كل سنة وأنت طيب يا {firstName(me?.full_name)}! 🎉</b><span>النهاردة يومك… ولو اشتغلت من السرير محدش هيقولك حاجة</span></>
-              : <><b>النهاردة عيد ميلاد {bdayIds.map(id => firstName(nameOf(id))).join(' و ')} 🎉</b><span>ماتنساش تقول كل سنة وانت طيب… وتسأل عن التورتة 🍰</span></>}
-          </div>
-        </div>
-      )}
-
-      <section className="hero">
-        <div className="hero-text">
-          <span className="date-chip">📅 {todayLabel()}</span>
-          <h1 className="display">{greeting()} يا <span className="grad">{firstName(me?.full_name) || '…'}</span></h1>
-          <p className="hero-q">شغال منين النهاردة؟ <span className="wiggle">🤔</span></p>
-        </div>
-        <button className="bubble" onClick={() => setQuip(q => randomFrom(QUIPS.filter(x => x !== q)))} title="قول حاجة تانية">
-          <img src="/logo.png" alt="" />
-          <p>{quip}</p>
-          <span className="bubble-more">🔄</span>
-        </button>
+        <span className="greet-date">{todayLabel()}</span>
       </section>
 
-      {mine && (
-        <section className={`my-status ${mine.location}`}>
-          <div className="ms-art">{(() => { const I = ICONS[mine.location]; return <I {...myLooks} female={female} /> })()}</div>
-          <div className="ms-text">
-            <small>حالتك النهاردة {firstId === userId && <span className="crown-chip">🐓 أول واحد صحي!</span>}</small>
-            <b className="display">{STATUS[mine.location].emoji} {STATUS[mine.location].label}</b>
-            <span>{lineFor(mine, userId, day)}</span>
-            {streak.current > 1 && <span className="streak">🔥 {streak.current} أيام ورا بعض{streak.current >= streak.best && streak.best > 2 ? ' · رقم قياسي!' : ''}</span>}
-          </div>
-          <div className="ms-actions">
-            {mine.location !== 'outside' && <button className="btn soft small" onClick={onShuffle}>🎲 حالة تانية</button>}
-            <button className="btn ghost small" onClick={() => onChoose(userId, mine.location)}>✏️ غيّر</button>
-          </div>
+      {(pokedBy.length > 0 && !mine) || bdayIds.length > 0 ? (
+        <section className="card notices">
+          {pokedBy.length > 0 && !mine && (
+            <div className="notice">
+              <span className="tile-ico red">👉</span>
+              <div><b>{pokedBy.join(' و ')} {pokedBy.length > 1 ? 'بينكزوك' : 'بينكزك'}!</b><small>سجّل حضورك يا نايم 😴</small></div>
+              <button className="pill-btn" onClick={onDismissPokes}>سيبوني ✋</button>
+            </div>
+          )}
+          {bdayIds.length > 0 && (
+            <div className="notice">
+              <span className="tile-ico amber">🎂</span>
+              {bdayIds.includes(userId)
+                ? <div><b>كل سنة وأنت طيب يا {firstName(me?.full_name)}! 🎉</b><small>النهاردة يومك… ولو اشتغلت من السرير محدش هيقولك حاجة</small></div>
+                : <div><b>النهاردة عيد ميلاد {bdayIds.map(id => firstName(nameOf(id))).join(' و ')} 🎉</b><small>ماتنساش تقول كل سنة وانت طيب… وتسأل عن التورتة 🍰</small></div>}
+            </div>
+          )}
         </section>
-      )}
-      {!mine && streak.broken && <p className="streak-broken">💔 السلسلة اتكسرت امبارح… ابدأ من جديد النهاردة</p>}
-      {!mine && streak.current > 1 && <p className="streak-broken">🔥 عندك {streak.current} أيام ورا بعض… ماتكسرهاش!</p>}
+      ) : null}
 
-      <section className="choices">
-        {ORDER.map((k, i) => {
-          const Icon = ICONS[k]
-          return (
-            <button key={k} className={`choice ${k} ${mine?.location === k ? 'on' : ''}`} style={{ '--tilt': `${[-1.6, 1.2, -1, 1.5][i]}deg` }} onClick={() => onChoose(userId, k)}>
-              {mine?.location === k && <span className="stamp">ده أنا ✓</span>}
-              <Icon {...myLooks} female={female} className="choice-art" />
-              <span className="choice-label display">{STATUS[k].label}</span>
-            </button>
-          )
-        })}
+      <section className="stat-row">
+        {[...ORDER, 'none'].map(k => (
+          <button key={k} className={`stat-card ${k} ${filter === k ? 'on' : ''}`} onClick={() => setFilter(filter === k ? 'all' : k)}>
+            <span className={`tile-ico ${k}`}>{k === 'none' ? '⏰' : STATUS[k].emoji}</span>
+            <div><b>{groups[k].length}</b><small>{{ home: 'من البيت', office: 'من المكتب', outside: 'من برة', leave: 'إجازة', none: 'لسه ماسجلوش' }[k]}</small></div>
+          </button>
+        ))}
       </section>
-      <p className="muted small center hint">{mine ? 'دوس على أي كارت تاني لو غيرت رأيك' : 'اختار كارت… وبعدين اختار مودك 😉'}</p>
 
-      {ticker.length > 0 && (
-        <div className="ticker" aria-label="حالات التيم">
-          <div className="ticker-track">
-            {[...ticker, ...ticker].map((p, i) => (
-              <span key={p.id + i}>{STATUS[statuses[p.id].location].emoji} <b>{firstName(p.full_name)}</b> {lineFor(statuses[p.id], p.id, day)}</span>
-            ))}
+      <div className="today-grid">
+        <section className="card status-card">
+          <div className="card-head">
+            <h2><NavIcon name="pulse" /> {mine ? 'حالتك النهاردة' : 'شغال منين النهاردة؟'}</h2>
+            {mine ? <span className={`chip ${mine.location}`}>{STATUS[mine.location].emoji} {STATUS[mine.location].short}</span> : <span className="chip warn">لسه ماسجلتش</span>}
           </div>
-        </div>
-      )}
 
-      {Object.keys(titles).length > 0 && (
-        <section className="titles">
-          <div className="board-head">
-            <h2 className="display">ألقاب الأسبوع 🏆</h2>
-            <span className="muted small">{range.label}</span>
-          </div>
-          <div className="title-grid">
-            {TITLES.map(t => titles[t.key] && (
-              <div key={t.key} className={`title-card ${t.key}`}>
-                <span className="title-emoji">{t.emoji}</span>
-                <small>{t.name}</small>
-                <b className="display">{firstName(titles[t.key].person.full_name)}</b>
-                <span className="muted small">{titles[t.key].count} {t.unit}</span>
+          {mine && (
+            <div className={`my-status ${mine.location}`}>
+              <div className="ms-art">{(() => { const I = ICONS[mine.location]; return <I {...myLooks} female={female} /> })()}</div>
+              <div className="ms-text">
+                <b>{STATUS[mine.location].label} {firstId === userId && <span className="crown-chip">🐓 أول واحد صحي!</span>}</b>
+                <span>{lineFor(mine, userId, day)}</span>
+                {streak.current > 1 && <span className="streak">🔥 {streak.current} أيام ورا بعض{streak.current >= streak.best && streak.best > 2 ? ' · رقم قياسي!' : ''}</span>}
               </div>
-            ))}
+              <div className="ms-actions">
+                {mine.location !== 'outside' && <button className="btn soft small" onClick={onShuffle}>🎲 حالة تانية</button>}
+                <button className="btn ghost small" onClick={() => onChoose(userId, mine.location)}>✏️ غيّر</button>
+              </div>
+            </div>
+          )}
+          {!mine && streak.broken && <p className="streak-note">💔 السلسلة اتكسرت امبارح… ابدأ من جديد النهاردة</p>}
+          {!mine && streak.current > 1 && <p className="streak-note">🔥 عندك {streak.current} أيام ورا بعض… ماتكسرهاش!</p>}
+
+          <div className="choices">
+            {ORDER.map(k => {
+              const Icon = ICONS[k]
+              return (
+                <button key={k} className={`choice ${k} ${mine?.location === k ? 'on' : ''}`} onClick={() => onChoose(userId, k)}>
+                  {mine?.location === k && <span className="check">✓</span>}
+                  <Icon {...myLooks} female={female} className="choice-art" />
+                  <span className="choice-label">{STATUS[k].label}</span>
+                </button>
+              )
+            })}
           </div>
         </section>
-      )}
 
-      <section className="tomorrow">
-        <div className="board-head">
-          <h2 className="display">مين في المكتب {tomorrowName}؟ 👀</h2>
-          <span className="muted small">من خطط الناس وجداولهم الثابتة</span>
-        </div>
-        {tomorrowOffice.length ? (
-          <div className="tomorrow-list">
-            {tomorrowOffice.map(p => (
-              <span key={p.id} className="tomorrow-chip"><DeskIcon {...lookOf(p)} /><b>{firstName(p.full_name)}</b></span>
-            ))}
-          </div>
-        ) : <p className="muted small">لسه محدش قال إنه جاي… المكتب هيبقى فاضي والتكييف لوحده 🥶 (تقدر تحط جدولك من «أسبوعي»)</p>}
-      </section>
+        <aside className="side-col">
+          <button className="card quip-card" onClick={() => setQuip(q => randomFrom(QUIPS.filter(x => x !== q)))} title="قول حاجة تانية">
+            <img src="/logo.png" alt="" />
+            <div><small>كلمة اليوم</small><p>{quip}</p></div>
+            <span className="quip-more">🔄</span>
+          </button>
 
-      <section className="board">
-        <div className="board-head">
-          <h2 className="display">التيم فين النهاردة؟</h2>
+          {Object.keys(titles).length > 0 && (
+            <section className="card">
+              <div className="card-head">
+                <h2><NavIcon name="trophy" /> ألقاب الأسبوع</h2>
+                <span className="chip">{range.label}</span>
+              </div>
+              <div className="rows">
+                {TITLES.map(t => titles[t.key] && (
+                  <div key={t.key} className="row">
+                    <span className={`tile-ico ${t.key}`}>{t.emoji}</span>
+                    <div><b>{t.name}</b><small>{firstName(titles[t.key].person.full_name)} · {titles[t.key].count} {t.unit}</small></div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section className="card">
+            <div className="card-head">
+              <h2><NavIcon name="office" /> مين في المكتب {tomorrowName}؟</h2>
+              <span className="chip">{tomorrowOffice.length}</span>
+            </div>
+            {tomorrowOffice.length ? (
+              <div className="tomorrow-list">
+                {tomorrowOffice.map(p => (
+                  <span key={p.id} className="tomorrow-chip"><DeskIcon {...lookOf(p)} /><b>{firstName(p.full_name)}</b></span>
+                ))}
+              </div>
+            ) : <p className="muted small">لسه محدش قال إنه جاي… التكييف هيبقى لوحده 🥶 حط جدولك من «أسبوعي».</p>}
+          </section>
+        </aside>
+      </div>
+
+      <section className="card board">
+        <div className="card-head">
+          <h2><NavIcon name="users" /> التيم فين النهاردة؟</h2>
           <span className="muted small">دوس على أي شخصية عشان تنكزها 👆{canEditOthers ? ' · ✏️ للتعديل' : ''}</span>
         </div>
-
-        <div className="stat-tiles">
-          <button className={`tile all ${filter === 'all' ? 'on' : ''}`} onClick={() => setFilter('all')}>
-            <b className="display">{people.length}</b><span>الكل 👥</span>
-          </button>
-          {[...ORDER, 'none'].map(k => (
-            <button key={k} className={`tile ${k} ${filter === k ? 'on' : ''}`} onClick={() => setFilter(filter === k ? 'all' : k)}>
-              <b className="display">{groups[k].length}</b>
-              <span>{k === 'none' ? '⏰ لسه' : `${STATUS[k].emoji} ${STATUS[k].short}`}</span>
+        <div className="chips">
+          <button className={filter === 'all' ? 'on' : ''} onClick={() => setFilter('all')}>الكل <b>{people.length}</b></button>
+          {[...ORDER, 'none'].map(k => groups[k].length > 0 && (
+            <button key={k} className={`${k} ${filter === k ? 'on' : ''}`} onClick={() => setFilter(filter === k ? 'all' : k)}>
+              {k === 'none' ? '⏰ لسه' : `${STATUS[k].emoji} ${STATUS[k].short}`} <b>{groups[k].length}</b>
             </button>
           ))}
         </div>
-
         {[...ORDER, 'none'].map(k => (filter === 'all' || filter === k) && (groups[k].length > 0 || filter === k) && (
           <Zone key={k} kind={k} people={groups[k]} day={day} statuses={statuses} reactions={reactions} me={userId}
             comments={comments} firstId={firstId} bdayIds={bdayIds} titleOf={titleOf} myPokes={myPokes}
@@ -649,8 +679,7 @@ function Mate({ p, i, kind, day, statuses, me, reactions, comments, firstId, bda
   }
 
   return (
-    <div className={`mate ${shout ? 'poked' : ''} ${isBday ? 'bday' : ''}`} style={{ '--tilt': `${((i * 37) % 5) - 2}deg` }}>
-      <span className="tape" />
+    <div className={`mate ${kind} ${shout ? 'poked' : ''} ${isBday ? 'bday' : ''}`}>
       {canEdit && <button className="mate-edit" onClick={() => onPick(p)} aria-label="تعديل">✏️</button>}
       <div className="mate-flags">
         {firstId === p.id && <span title="أول واحد سجّل النهاردة">🐓</span>}
