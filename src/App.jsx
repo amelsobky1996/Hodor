@@ -312,8 +312,8 @@ function Main({ userId }) {
 
       <nav className="tabs mobile">
         {tabs.map(t => (
-          <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>
-            <span className="ti">{t.icon}</span><span>{t.label}</span>
+          <button key={t.id} className={tab === t.id ? 'on' : ''} aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
+            <span className="tab-ico"><NavIcon name={t.id} /></span><span className="tab-label">{t.label}</span>
           </button>
         ))}
       </nav>
