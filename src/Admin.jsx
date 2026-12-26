@@ -1,7 +1,44 @@
 import { useState } from 'react'
 import { supabase, callAdminUsers } from './supabase'
 
-export default function Admin({ me, people, editors, viewers, onChanged, flash }) {
+const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
+
+// Admin sets anyone's birthday (day + month).
+function BirthdayCell({ person, bday, onChanged, flash }) {
+  const [open, setOpen] = useState(false)
+  const [m, setM] = useState(bday?.month || '')
+  const [d, setD] = useState(bday?.dom || '')
+  async function save() {
+    const { error } = await supabase.from('hodor_birthdays').upsert({ user_id: person.id, month: Number(m), dom: Number(d) })
+    if (error) flash('ماتحفظش، جرّب تاني'); else { flash(`اتحفظ عيد ميلاد ${person.full_name} 🎂`); setOpen(false); onChanged() }
+  }
+  async function clear() {
+    const { error } = await supabase.from('hodor_birthdays').delete().eq('user_id', person.id)
+    if (error) flash('ماتمسحش، جرّب تاني'); else { setM(''); setD(''); setOpen(false); onChanged() }
+  }
+  if (!open) return (
+    <button className={`btn small ${bday ? 'soft' : 'ghost'}`} onClick={() => { setM(bday?.month || ''); setD(bday?.dom || ''); setOpen(true) }}>
+      🎂 {bday ? `${bday.dom} ${MONTHS[bday.month - 1]}` : 'عيد الميلاد'}
+    </button>
+  )
+  return (
+    <span className="bday-edit">
+      <select value={d} onChange={e => setD(e.target.value)} aria-label="اليوم">
+        <option value="">اليوم</option>
+        {Array.from({ length: 31 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}
+      </select>
+      <select value={m} onChange={e => setM(e.target.value)} aria-label="الشهر">
+        <option value="">الشهر</option>
+        {MONTHS.map((n, i) => <option key={n} value={i + 1}>{n}</option>)}
+      </select>
+      <button className="btn primary small" disabled={!m || !d} onClick={save}>حفظ</button>
+      {bday && <button className="btn ghost small" onClick={clear}>مسح</button>}
+      <button className="link" onClick={() => setOpen(false)}>إلغاء</button>
+    </span>
+  )
+}
+
+export default function Admin({ me, people, editors, viewers, birthdays = {}, onChanged, flash }) {
   const [form, setForm] = useState({ full_name: '', username: '', password: '' })
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -81,6 +118,7 @@ export default function Admin({ me, people, editors, viewers, onChanged, flash }
                     </label>
                   </>
                 )}
+                <BirthdayCell key={`${p.id}-${birthdays[p.id]?.month}-${birthdays[p.id]?.dom}`} person={p} bday={birthdays[p.id]} onChanged={onChanged} flash={flash} />
                 {p.id !== me.id && <button className="btn soft small" onClick={() => resetPassword(p)}>🔑 كلمة السر</button>}
               </div>
             </li>

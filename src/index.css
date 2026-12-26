@@ -646,3 +646,5 @@ table.week { border-spacing: 0 4px; }
   .plan-row { flex-direction: column; align-items: stretch; gap: 8px; }
   .plan-opts button { flex: 1; padding: 8px 6px; }
 }
+.bday-edit { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.bday-edit select { padding: 6px 10px; border-radius: 10px; border: 1px solid var(--border); background: rgba(0, 0, 0, .25); color: var(--text); font: inherit; font-size: 13px; }

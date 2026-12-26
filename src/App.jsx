@@ -275,7 +275,7 @@ function Main({ userId }) {
       {tab === 'mine' && <MyWeek userId={userId} me={me} look={lookOf(me || { id: userId })} birthday={birthdays[userId]} onChanged={load} flash={flash} />}
       {tab === 'report' && canReport && <Report people={people} />}
       {tab === 'admin' && isAdmin && (
-        <Admin me={me} people={people} editors={editors} viewers={viewers} onChanged={load} flash={flash} />
+        <Admin me={me} people={people} editors={editors} viewers={viewers} birthdays={birthdays} onChanged={load} flash={flash} />
       )}
 
       <nav className="tabs mobile">
