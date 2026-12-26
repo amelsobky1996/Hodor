@@ -496,25 +496,6 @@ function Today({ me, userId, people, statuses, reactions, day, pokes, comments, 
         <span className="greet-date">{todayLabel()}</span>
       </section>
 
-      {(pokedBy.length > 0 && !mine) || bdayIds.length > 0 ? (
-        <section className="card notices">
-          {pokedBy.length > 0 && !mine && (
-            <div className="notice">
-              <span className="tile-ico red">👉</span>
-              <div><b>{pokedBy.join(' و ')} {pokedBy.length > 1 ? 'بينكزوك' : 'بينكزك'}!</b><small>سجّل حضورك يا نايم 😴</small></div>
-              <button className="pill-btn" onClick={onDismissPokes}>سيبوني ✋</button>
-            </div>
-          )}
-          {bdayIds.length > 0 && (
-            <div className="notice">
-              <span className="tile-ico amber">🎂</span>
-              {bdayIds.includes(userId)
-                ? <div><b>كل سنة وأنت طيب يا {firstName(me?.full_name)}! 🎉</b><small>النهاردة يومك… ولو اشتغلت من السرير محدش هيقولك حاجة</small></div>
-                : <div><b>النهاردة عيد ميلاد {bdayIds.map(id => firstName(nameOf(id))).join(' و ')} 🎉</b><small>ماتنساش تقول كل سنة وانت طيب… وتسأل عن التورتة 🍰</small></div>}
-            </div>
-          )}
-        </section>
-      ) : null}
 
       <div className="today-grid">
         <section className="card status-card">
@@ -595,6 +576,26 @@ function Today({ me, userId, people, statuses, reactions, day, pokes, comments, 
           </section>
         </aside>
       </div>
+
+      {(pokedBy.length > 0 && !mine) || bdayIds.length > 0 ? (
+        <section className="card notices">
+          {pokedBy.length > 0 && !mine && (
+            <div className="notice">
+              <span className="tile-ico red">👉</span>
+              <div><b>{pokedBy.join(' و ')} {pokedBy.length > 1 ? 'بينكزوك' : 'بينكزك'}!</b><small>سجّل حضورك يا نايم 😴</small></div>
+              <button className="pill-btn" onClick={onDismissPokes}>سيبوني ✋</button>
+            </div>
+          )}
+          {bdayIds.length > 0 && (
+            <div className="notice">
+              <span className="tile-ico amber">🎂</span>
+              {bdayIds.includes(userId)
+                ? <div><b>كل سنة وأنت طيب يا {firstName(me?.full_name)}! 🎉</b><small>النهاردة يومك… ولو اشتغلت من السرير محدش هيقولك حاجة</small></div>
+                : <div><b>النهاردة عيد ميلاد {bdayIds.map(id => firstName(nameOf(id))).join(' و ')} 🎉</b><small>ماتنساش تقول كل سنة وانت طيب… وتسأل عن التورتة 🍰</small></div>}
+            </div>
+          )}
+        </section>
+      ) : null}
 
       <section className="stat-row">
         {[...ORDER, 'none'].map(k => (

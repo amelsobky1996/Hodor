@@ -22,9 +22,9 @@
   --leave: var(--green); --leave-bg: var(--green-bg);
   --none: var(--red); --none-bg: var(--red-bg);
   --ink: #0f1e33;
-  --radius: 18px;
+  --radius: 22px;
   --shadow: 0 1px 2px rgba(15, 30, 51, .04), 0 8px 24px -18px rgba(15, 30, 51, .18);
-  font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  font-family: 'Cairo', system-ui, sans-serif;
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
@@ -499,3 +499,35 @@ table.week { width: 100%; border-collapse: collapse; font-size: 14px; }
   .week td, .week th { padding-inline: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---------- Ibnsina Bold theme ---------- */
+h1, h2, .stat-card b, .stat b, .streak-card b { font-weight: 900; }
+.notices { margin-top: 18px; margin-bottom: 0; }
+.topbar { background: var(--navy); border-bottom: 0; color: #fff; backdrop-filter: none; }
+.topbar .icon-ghost.bordered { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .18); color: #fff; }
+.topbar .icon-ghost:hover { background: rgba(255, 255, 255, .18); }
+.topbar .btn.primary { background: #fff; color: var(--navy); border: 0; box-shadow: none; }
+.greet, .report-head, .page > h1:first-of-type { background: linear-gradient(160deg, var(--navy), #1d5fa8); color: #fff; margin: -28px -32px 22px; padding: 28px 32px 72px; border-radius: 0 0 36px 36px; position: relative; overflow: hidden; }
+.greet { align-items: flex-start; }
+.greet::after { content: '😴 ☕ 💼 🏖️ 🧳'; position: absolute; bottom: 12px; left: 24px; font-size: 26px; opacity: .35; letter-spacing: 8px; }
+.greet p, .greet-date, .report-head .muted { color: #bcd3ef; }
+.report-head .btn.soft { background: rgba(255, 255, 255, .15); color: #fff; }
+.today-grid, .report-head + .week-nav, .page > h1:first-of-type + * { position: relative; margin-top: -56px; }
+.stat-card, .stat, .streak-card { border: 0; color: #fff; }
+.stat-card small, .stat-card em, .stat small, .streak-card small { color: rgba(255, 255, 255, .88); }
+.stat-card .tile-ico, .stat span, .streak-card span { background: rgba(255, 255, 255, .22) !important; }
+.stat-card.home, .stat.home { background: linear-gradient(160deg, #3b98ea, #1d6fc0); }
+.stat-card.office, .stat.office { background: linear-gradient(160deg, #f6ad3a, #d98a10); }
+.stat-card.outside, .stat.outside { background: linear-gradient(160deg, #9b7be0, #6c4cc0); }
+.stat-card.leave, .stat.leave { background: linear-gradient(160deg, #2fbf8b, #128a5e); }
+.stat-card.none, .stat.none { background: linear-gradient(160deg, #ef6b6b, #cc3b3b); }
+.streak-card { background: linear-gradient(160deg, #f6ad3a, #e07b12); }
+.stat-card.on { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--navy); }
+.btn.primary { background: var(--navy); border-color: var(--navy); box-shadow: 0 8px 18px -10px rgba(9, 37, 72, .8); }
+@media (max-width: 860px) {
+  .greet, .report-head, .page > h1:first-of-type { margin: -18px -14px 20px; padding: 20px 18px 64px; }
+  .tabs.mobile { background: var(--navy); border-top: 0; }
+  .tabs.mobile button { color: #8fa9c9; }
+  .tabs.mobile button.on { color: #fff; }
+  .tabs.mobile button.on svg { background: var(--blue); }
+}
